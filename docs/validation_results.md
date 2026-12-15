@@ -18,3 +18,12 @@
 - Bug found and fixed: Edge runtime used neon driver 0.10.4 (no `.query`); pinned 1.2.2 to match local tests.
 - Dashboard on Vercel returns 200 for `/`, `/k/*`, `/evidence/*`; the three view tokens load from the API; CORS open. Vercel SSO protection disabled so no login wall.
 - NOT DONE: no model key yet (so no classification, no trades — fail closed by design); mail account not configured (IMAP/SMTP, report email, V7 auth header unverified); T1/T2/T6/T8, V1/V3/V4/V5/V8 not run; edge `tick` has `verify_jwt=false` (idempotent jobs).
+
+## 15 Dec 2026 — Gemini switch and live pipeline (evidence)
+- Decision D15: model provider is Gemini (`GEMINI_API_KEY`; triage `gemini-3.5-flash-lite`, review `gemini-3.5-flash`). `gemini-2.5-*` returned 404 "no longer available to new users"; `thinkingBudget:0` is rejected by 3.5 (removed). Prices in `prices.json` are estimates, flagged UNVERIFIED (V8 open).
+- Live run on the deployed engine: 9 triage calls and 1 review call, all `ok`, JSON validated by zod, cost ledger written (~$0.00005 per triage call). Decide cycle ran gates end to end: 9 candidates -> 0 approved (G2-spread x4, G0-data x2, G8-corroboration x1, G12-verification x1, T1-not-actionable x1). No order placed; nothing forced.
+- Finding: G2 spread rejections use IEX-only quotes (e.g. DIS 2.21%), which are wider than consolidated quotes. Gate NOT relaxed (CLAUDE.md rule 8); to be reviewed in V1 as a data-quality question, not tuned in-window.
+- Fix: missing model key no longer permanently rejects news (events retry next cycle).
+- Mailbox restricted to the assignment channel (`REPORT_TO` address): IMAP search is `UNSEEN FROM <channel>`, other senders are never read, stored or marked seen.
+- BLOCKED: Gmail rejects the supplied credentials on IMAP login and SMTP (535 5.7.8). Report email, acknowledgements and instruction mail unverified. Likely cause: app password invalid or app passwords/IMAP disabled by the school Google Workspace admin.
+- NOT RUN: T1/T2/T6/T8 (no qualifying trade yet; no synthetic orders placed on the assessed account), V1/V3/V4/V5/V8.
