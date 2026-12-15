@@ -1,0 +1,2 @@
+{ "rewrites": [ { "source": "/k/:t", "destination": "/index.html" }, { "source": "/f/:t", "destination": "/index.html" }, { "source": "/a/:t", "destination": "/index.html" }, { "source": "/evidence/:id", "destination": "/index.html" } ],
+  "headers": [ { "source": "/(.*)", "headers": [ { "key": "X-Robots-Tag", "value": "noindex" } ] } ] }

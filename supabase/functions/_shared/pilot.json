@@ -1,0 +1,25 @@
+{
+  "pilot": { "start_date": "2026-12-14", "end_date": "2026-12-18", "tz_display": "Asia/Kolkata" },
+  "account": { "starting_cash_usd": 100000 },
+  "limits": {
+    "single_name_cap_pct": 10, "entry_frac_of_cap": 0.70, "trim_frac_of_cap": 0.90,
+    "max_hold_sessions": 3, "gross_pct": 60, "cash_buffer_pct": 2, "min_cash_pct": 10,
+    "heat_pct": 2.5, "gap_stress_pct": 6, "cluster_max_names": 2, "cluster_max_pct": 10,
+    "new_per_day": 8, "risk_a_pct": 0.25, "risk_b_pct": 0.12, "cap_a_pct": 6, "cap_b_pct": 3,
+    "stop_min_pct": 2, "stop_max_pct": 5, "stop_atr_mult": 1.5, "tp_atr_mult": 2
+  },
+  "hard_ceilings": { "single_name_cap_pct": 10, "max_hold_sessions": 3 },
+  "breakers": { "day_loss_pct": 1.5, "cum_loss_soft_pct": 3, "cum_loss_hard_pct": 5 },
+  "gates": { "min_price": 5, "min_adv_usd": 20000000, "max_spread_pct": 0.4, "max_event_age_hours": 18, "max_chase_pct": 4, "relock_sessions": 5 },
+  "scoring": { "tier_a": 70, "tier_b": 55 },
+  "schedule": {
+    "report_offset_min_before_open": 90, "decide_offsets_min_after_open": [5, 45, 120, 240],
+    "planned_exit_before_close_min": 15, "hard_exit_before_close_min": 30, "final_flatten_before_close_min": 20, "fill_timeout_min": 3
+  },
+  "llm": { "daily_budget_usd": 4, "max_triage_per_day": 60, "max_review_per_day": 20, "max_tokens": 700 },
+  "infra": { "monthly_usd": 0, "note": "Supabase free + Vercel hobby; model cost logged per call" },
+  "email": { "channel_address": "squad_1@pg27.mesaschool.co", "auth_mode": "address_only" },
+  "families": [
+    { "id": "family-07", "name": "Representative family (illustrative 7.14% share)", "share_pct": 7.14 }
+  ]
+}

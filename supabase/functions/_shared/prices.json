@@ -1,0 +1,2 @@
+{ "verified": false, "note": "USD per 1M tokens; UNVERIFIED until checked against provider price page (V8)",
+  "models": { "claude-haiku-5-5": {"in": 1.0, "out": 5.0}, "claude-sonnet-5-5": {"in": 3.0, "out": 15.0} } }
