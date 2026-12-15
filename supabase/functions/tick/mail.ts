@@ -1,60 +1,57 @@
-// Deno-only mail transport: SMTP (465/TLS) via denomailer, minimal IMAP (993/TLS) over Deno.connectTls.
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+// Deno-only mail transport over the Gmail API (OAuth2 refresh token, scopes gmail.readonly + gmail.send). No passwords.
 import PostalMime from "postal-mime";
 import type { MailPort } from "../_shared/engine.ts";
 
-const enc = new TextEncoder(), dec = new TextDecoder();
-class Imap {
-  conn!: Deno.TlsConn; buf = new Uint8Array(0); n = 0;
-  async open(host: string) { this.conn = await Deno.connectTls({ hostname: host, port: 993 }); await this.readLine(); }
-  private async fill() { const b = new Uint8Array(65536); const k = await this.conn.read(b); if (k === null) throw new Error("IMAP closed"); const m = new Uint8Array(this.buf.length + k); m.set(this.buf); m.set(b.subarray(0, k), this.buf.length); this.buf = m; }
-  private async readLine(): Promise<string> { for (;;) { const i = this.buf.indexOf(10); if (i >= 0) { const l = dec.decode(this.buf.subarray(0, i)).replace(/\r$/, ""); this.buf = this.buf.subarray(i + 1); return l; } await this.fill(); } }
-  private async readBytes(k: number): Promise<Uint8Array> { while (this.buf.length < k) await this.fill(); const o = this.buf.slice(0, k); this.buf = this.buf.subarray(k); return o; }
-  /** Sends a command, returns untagged lines and literals until the tagged completion. */
-  async cmd(c: string): Promise<{ lines: string[]; literals: Uint8Array[] }> {
-    const tag = `A${++this.n}`; await this.conn.write(enc.encode(`${tag} ${c}\r\n`));
-    const lines: string[] = [], literals: Uint8Array[] = [];
-    for (;;) {
-      const l = await this.readLine();
-      if (l.startsWith(`${tag} `)) { if (!l.startsWith(`${tag} OK`)) throw new Error(`IMAP ${c.split(" ")[0]}: ${l}`); return { lines, literals }; }
-      const m = l.match(/\{(\d+)\}$/);
-      if (m) { literals.push(await this.readBytes(Number(m[1]))); lines.push(l); const rest = await this.readLine(); lines.push(rest); } else lines.push(l);
-    }
-  }
-  close() { try { this.conn.close(); } catch { /* ignore */ } }
+const enc = new TextEncoder();
+const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+const b64url = (u: Uint8Array) => b64(u).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64url = (s: string) => { const t = atob(s.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(t, (c) => c.charCodeAt(0)); };
+const hdr = (s: string) => /^[\x20-\x7e]*$/.test(s) ? s.replace(/[\r\n]/g, " ") : `=?UTF-8?B?${b64(enc.encode(s.replace(/[\r\n]/g, " ")))}?=`;
+const wrap = (s: string) => s.replace(/(.{76})/g, "$1\r\n");
+
+export function buildMime(from: string, to: string, subject: string, text: string, html?: string | null): string {
+  const base = [`From: ${from}`, `To: ${to}`, `Subject: ${hdr(subject)}`, "MIME-Version: 1.0", "Auto-Submitted: auto-generated", "Precedence: bulk"];
+  if (!html) return [...base, 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", wrap(b64(enc.encode(text)))].join("\r\n");
+  const bd = `=_al_${crypto.randomUUID()}`;
+  const part = (type: string, body: string) => [`--${bd}`, `Content-Type: ${type}; charset="UTF-8"`, "Content-Transfer-Encoding: base64", "", wrap(b64(enc.encode(body)))].join("\r\n");
+  return [...base, `Content-Type: multipart/alternative; boundary="${bd}"`, "", part("text/plain", text), part("text/html", html), `--${bd}--`, ""].join("\r\n");
 }
 
-export function makeMail(env: { get(k: string): string | undefined }): MailPort | undefined {
-  const user = env.get("MAIL_ADDRESS"), pass = env.get("MAIL_APP_PASSWORD");
-  if (!user || !pass) return undefined;
+export function makeMail(env: { get(k: string): string | undefined }, fetchFn: typeof fetch = fetch): MailPort | undefined {
+  const user = env.get("MAIL_ADDRESS")?.trim(), cid = env.get("GOOGLE_CLIENT_ID")?.trim(), sec = env.get("GOOGLE_CLIENT_SECRET")?.trim(), rt = env.get("GOOGLE_REFRESH_TOKEN")?.trim();
+  if (!user || !cid || !sec || !rt) return undefined;
   const allow = (env.get("REPORT_TO") ?? "squad_1@pg27.mesaschool.co").toLowerCase().trim(); // only the assignment channel is ever read
-  const smtpHost = env.get("SMTP_HOST") ?? "smtp.gmail.com", imapHost = env.get("IMAP_HOST") ?? "imap.gmail.com";
+  let tok: { v: string; exp: number } | null = null;
+  const token = async () => {
+    if (tok && tok.exp > Date.now() + 60_000) return tok.v;
+    const r = await fetchFn("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: cid, client_secret: sec, refresh_token: rt, grant_type: "refresh_token" }) });
+    const j = await r.json().catch(() => ({})) as { access_token?: string; expires_in?: number; error?: string; error_description?: string };
+    if (!r.ok || !j.access_token) throw new Error(`gmail token refresh failed: ${j.error ?? r.status} ${j.error_description ?? ""}`.trim());
+    tok = { v: j.access_token, exp: Date.now() + (j.expires_in ?? 3000) * 1000 }; return tok.v;
+  };
+  const api = async (path: string, init: RequestInit = {}) => {
+    const r = await fetchFn(`https://gmail.googleapis.com/gmail/v1/users/me/${path}`, { ...init, headers: { authorization: `Bearer ${await token()}`, "content-type": "application/json", ...(init.headers ?? {}) } });
+    if (!r.ok) throw new Error(`gmail api ${path.split("?")[0]} ${r.status}: ${(await r.text()).slice(0, 160)}`);
+    return r.json();
+  };
   return {
     async send(to, subject, text, html) {
-      const c = new SMTPClient({ connection: { hostname: smtpHost, port: 465, tls: true, auth: { username: user, password: pass } } });
-      try { await c.send({ from: user, to, subject, content: text, html: html ?? undefined }); } finally { await c.close(); }
+      await api("messages/send", { method: "POST", body: JSON.stringify({ raw: b64url(enc.encode(buildMime(user, to, subject, text, html))) }) });
     },
     async fetchUnseen() {
-      const im = new Imap();
-      try {
-        await im.open(imapHost);
-        await im.cmd(`LOGIN "${user}" "${pass.replace(/(["\\])/g, "\\$1")}"`);
-        await im.cmd("SELECT INBOX");
-        const s = await im.cmd(`UID SEARCH UNSEEN FROM "${allow.replace(/["\\\r\n]/g, "")}"`);
-        const uids = (s.lines.find((l) => l.startsWith("* SEARCH")) ?? "").split(" ").slice(2).filter(Boolean).slice(0, 10);
-        const out = [];
-        for (const uid of uids) {
-          const f = await im.cmd(`UID FETCH ${uid} (BODY.PEEK[])`);
-          const raw = f.literals[0]; if (!raw) continue;
-          const p = await PostalMime.parse(raw);
-          if ((p.from?.address ?? "").toLowerCase() !== allow) continue; // not the assignment channel: left untouched, unread and unstored
-          const h = (k: string) => p.headers.find((x) => x.key === k)?.value ?? null;
-          out.push({ messageId: p.messageId ?? `uid-${uid}-${Date.now()}`, from: p.from?.address ?? "", replyTo: p.replyTo?.[0]?.address ?? null, subject: p.subject ?? "", body: p.text ?? "", authResults: h("authentication-results"), autoSubmitted: !!h("auto-submitted") && h("auto-submitted") !== "no", precedence: h("precedence") });
-          await im.cmd(`UID STORE ${uid} +FLAGS (\\Seen)`);
-        }
-        await im.cmd("LOGOUT").catch(() => null);
-        return out;
-      } finally { im.close(); }
+      // readonly scope cannot mark mail read, so the same recent authorised messages are listed each cycle; the engine de-duplicates on Message-ID.
+      const q = encodeURIComponent(`from:${allow} in:inbox newer_than:3d`);
+      const list = await api(`messages?q=${q}&maxResults=10`) as { messages?: { id: string }[] };
+      const out = [];
+      for (const { id } of list.messages ?? []) {
+        const m = await api(`messages/${id}?format=raw`) as { raw?: string };
+        if (!m.raw) continue;
+        const p = await PostalMime.parse(unb64url(m.raw));
+        if ((p.from?.address ?? "").toLowerCase() !== allow) continue; // not the assignment channel: never stored or processed
+        const h = (k: string) => p.headers.find((x) => x.key === k)?.value ?? null;
+        out.push({ messageId: p.messageId ?? `gmail-${id}`, from: p.from?.address ?? "", replyTo: p.replyTo?.[0]?.address ?? null, subject: p.subject ?? "", body: p.text ?? "", authResults: h("authentication-results"), autoSubmitted: !!h("auto-submitted") && h("auto-submitted") !== "no", precedence: h("precedence") });
+      }
+      return out;
     },
   };
 }
