@@ -15,3 +15,7 @@ Neon is the DB (D13). Supabase project `anchorline` (ref `udgxqkuecqvkdvvpisis`)
 
 ## Next (after the user's steps)
 `pnpm db:migrate` → `pnpm deploy:secrets` → apply cron (pg_cron + pg_net, every minute → `/functions/v1/tick`) on the Supabase project → read new view tokens from Neon → set `web/config.js` (already points to the api) → deploy `web/` to Vercel → set DASHBOARD_URL, redeploy secrets → live checks (curl tick, T1/T2/T6/T8, first report) → record in validation_results.md.
+
+## 15 Dec update
+- DONE: Neon schema applied; `.env` has DATABASE_URL + Alpaca paper keys; pg_cron job scheduled on Supabase (tick URL returns 404 until functions are deployed).
+- BLOCKED (user): `npx supabase login` (then I run `pnpm deploy:secrets`); Vercel team access approval (then I deploy web/); ANTHROPIC_API_KEY, MAIL_ADDRESS, MAIL_APP_PASSWORD still empty in .env.
