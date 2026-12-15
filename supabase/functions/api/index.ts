@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { connect } from "../_shared/neon.ts";
 import { baseConfig } from "../_shared/config.ts";
 
 const H = { "access-control-allow-origin": "*", "cache-control": "no-store", "x-robots-tag": "noindex" };
@@ -8,7 +8,7 @@ const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { sta
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: { ...H, "access-control-allow-headers": "*" } });
   const url = new URL(req.url);
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const db = connect(Deno.env.get("DATABASE_URL") ?? "");
   if (url.searchParams.has("health")) { const { data } = await db.from("heartbeat").select("ts,note").eq("id", 1).maybeSingle(); return json({ ok: true, heartbeat: data }); }
   const ev = url.searchParams.get("evidence");
   if (ev) {

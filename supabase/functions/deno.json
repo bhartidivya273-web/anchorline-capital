@@ -1,1 +1,1 @@
-{ "imports": { "zod": "npm:zod@3.23.8", "luxon": "npm:luxon@3.5.0", "@supabase/supabase-js": "npm:@supabase/supabase-js@2.45.4", "postal-mime": "npm:postal-mime@2.4.3" } }
+{ "imports": { "zod": "npm:zod@3.23.8", "luxon": "npm:luxon@3.5.0", "@neondatabase/serverless": "npm:@neondatabase/serverless@0.10.4", "postal-mime": "npm:postal-mime@2.4.3" } }

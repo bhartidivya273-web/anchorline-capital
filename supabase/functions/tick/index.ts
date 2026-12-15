@@ -1,11 +1,11 @@
-import { createClient } from "@supabase/supabase-js";
+import { connect } from "../_shared/neon.ts";
 import { Engine } from "../_shared/engine.ts";
 import { Alpaca } from "../_shared/alpaca.ts";
 import { makeMail } from "./mail.ts";
 
 const env = { get: (k: string) => Deno.env.get(k) };
 Deno.serve(async () => {
-  const db = createClient(env.get("SUPABASE_URL")!, env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const db = connect(env.get("DATABASE_URL") ?? "");
   try {
     const alp = Alpaca.fromEnv(env);                       // throws PAPER_GUARD unless paper host + non-live key id
     const eng = new Engine({ db, alp, env, now: () => new Date(), mail: makeMail(env) });
