@@ -27,6 +27,7 @@ class Imap {
 export function makeMail(env: { get(k: string): string | undefined }): MailPort | undefined {
   const user = env.get("MAIL_ADDRESS"), pass = env.get("MAIL_APP_PASSWORD");
   if (!user || !pass) return undefined;
+  const allow = (env.get("REPORT_TO") ?? "squad_1@pg27.mesaschool.co").toLowerCase().trim(); // only the assignment channel is ever read
   const smtpHost = env.get("SMTP_HOST") ?? "smtp.gmail.com", imapHost = env.get("IMAP_HOST") ?? "imap.gmail.com";
   return {
     async send(to, subject, text, html) {
@@ -39,13 +40,14 @@ export function makeMail(env: { get(k: string): string | undefined }): MailPort 
         await im.open(imapHost);
         await im.cmd(`LOGIN "${user}" "${pass.replace(/(["\\])/g, "\\$1")}"`);
         await im.cmd("SELECT INBOX");
-        const s = await im.cmd("UID SEARCH UNSEEN");
+        const s = await im.cmd(`UID SEARCH UNSEEN FROM "${allow.replace(/["\\\r\n]/g, "")}"`);
         const uids = (s.lines.find((l) => l.startsWith("* SEARCH")) ?? "").split(" ").slice(2).filter(Boolean).slice(0, 10);
         const out = [];
         for (const uid of uids) {
           const f = await im.cmd(`UID FETCH ${uid} (BODY.PEEK[])`);
           const raw = f.literals[0]; if (!raw) continue;
           const p = await PostalMime.parse(raw);
+          if ((p.from?.address ?? "").toLowerCase() !== allow) continue; // not the assignment channel: left untouched, unread and unstored
           const h = (k: string) => p.headers.find((x) => x.key === k)?.value ?? null;
           out.push({ messageId: p.messageId ?? `uid-${uid}-${Date.now()}`, from: p.from?.address ?? "", replyTo: p.replyTo?.[0]?.address ?? null, subject: p.subject ?? "", body: p.text ?? "", authResults: h("authentication-results"), autoSubmitted: !!h("auto-submitted") && h("auto-submitted") !== "no", precedence: h("precedence") });
           await im.cmd(`UID STORE ${uid} +FLAGS (\\Seen)`);

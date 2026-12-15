@@ -112,9 +112,9 @@ describe("report", () => {
 });
 
 describe("llm wrapper fails closed", () => {
-  const mk = (replies: string[], spent = 0) => { const logs: any[] = []; let i = 0; return { logs, d: { apiKey: "k", budgetUsd: 1, spentToday: async () => spent, log: async (r: any) => { logs.push(r); }, fetchFn: (async () => new Response(JSON.stringify({ content: [{ text: replies[Math.min(i++, replies.length - 1)] }], usage: { input_tokens: 100, output_tokens: 50 } }))) as typeof fetch } }; };
+  const mk = (replies: string[], spent = 0) => { const logs: any[] = []; let i = 0; return { logs, d: { apiKey: "k", budgetUsd: 1, spentToday: async () => spent, log: async (r: any) => { logs.push(r); }, fetchFn: (async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: replies[Math.min(i++, replies.length - 1)] }] } }], usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 50 } }))) as typeof fetch } }; };
   const good = JSON.stringify({ relevant: true, symbol: "AAA", catalyst: "guidance_raise", direction: "positive", confidence: 0.7, thesis: "t" });
-  const o = { purpose: "triage", model: "claude-haiku-5-5", system: "s", user: "u", schema: TriageSchema, maxTokens: 100 };
+  const o = { purpose: "triage", model: "gemini-3.5-flash-lite", system: "s", user: "u", schema: TriageSchema, maxTokens: 100 };
   it("returns validated JSON and logs cost", async () => { const m = mk([good]); const r = await callJson(m.d, o); expect(r?.symbol).toBe("AAA"); expect(m.logs[0].cost_usd).toBeGreaterThan(0); });
   it("one repair retry then success", async () => { const m = mk(["nope", good]); expect((await callJson(m.d, o))?.catalyst).toBe("guidance_raise"); expect(m.logs.length).toBe(2); });
   it("two invalid replies => null (no trade)", async () => expect(await callJson(mk(["x", "y"]).d, o)).toBeNull());

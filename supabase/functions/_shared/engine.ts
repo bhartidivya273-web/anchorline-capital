@@ -49,7 +49,7 @@ export class Engine {
   async spentToday(): Promise<number> { const { data } = await this.db.from("llm_calls").select("cost_usd").eq("session_date", this.today); return (data ?? []).reduce((s: number, r: { cost_usd: number }) => s + N(r.cost_usd), 0); }
   async callsToday(purpose: string): Promise<number> { const { count } = await this.db.from("llm_calls").select("id", { count: "exact", head: true }).eq("session_date", this.today).eq("purpose", purpose); return count ?? 0; }
   llm(): LlmDeps | null {
-    const k = this.d.env.get("ANTHROPIC_API_KEY"); if (!k) return null;
+    const k = this.d.env.get("GEMINI_API_KEY"); if (!k) return null;
     return { apiKey: k, budgetUsd: this.cfg.llm.daily_budget_usd, fetchFn: this.d.fetchFn, spentToday: () => this.spentToday(), log: async (row) => { await this.db.from("llm_calls").insert({ ...row, session_date: this.today }); } };
   }
 
@@ -120,8 +120,9 @@ export class Engine {
       const { data: ev } = await this.db.from("events").upsert({ source: "alpaca_news", ext_id: String(n.id), headline: sanitize(n.headline, 300), summary: sanitize(n.summary ?? "", 800), url: n.url, symbols: n.symbols, published_at: n.created_at, raw: { source: n.source, author: n.author } }, { onConflict: "source,ext_id" }).select("id").single();
       const { count } = await this.db.from("decisions").select("id", { count: "exact", head: true }).eq("event_id", ev.id);
       if (count) continue; kept++;
-      if (!llm || (await this.callsToday("triage")) >= this.cfg.llm.max_triage_per_day) { await this.db.from("decisions").insert({ event_id: ev.id, session_date: this.today, symbol: n.symbols[0], stage: "triage", status: "rejected", first_gate: "T0-budget", reason: llm ? "triage call cap reached" : "no model key" }); continue; }
-      const tr = await callJson(llm, { purpose: "triage", model: this.d.env.get("MODEL_TRIAGE") ?? "claude-haiku-5-5", system: SYSTEM_TRIAGE, user: `Symbols: ${n.symbols.join(",")}\nHeadline: ${sanitize(n.headline, 300)}\nSummary: ${sanitize(n.summary ?? "", 800)}`, schema: TriageSchema, maxTokens: this.cfg.llm.max_tokens });
+      if (!llm) { kept--; continue; } // outage of the model key must not permanently reject news: retry next cycle
+      if ((await this.callsToday("triage")) >= this.cfg.llm.max_triage_per_day) { await this.db.from("decisions").insert({ event_id: ev.id, session_date: this.today, symbol: n.symbols[0], stage: "triage", status: "rejected", first_gate: "T0-budget", reason: "triage call cap reached" }); continue; }
+      const tr = await callJson(llm, { purpose: "triage", model: this.d.env.get("MODEL_TRIAGE") ?? "gemini-3.5-flash-lite", system: SYSTEM_TRIAGE, user: `Symbols: ${n.symbols.join(",")}\nHeadline: ${sanitize(n.headline, 300)}\nSummary: ${sanitize(n.summary ?? "", 800)}`, schema: TriageSchema, maxTokens: this.cfg.llm.max_tokens });
       triaged++;
       if (!tr) { await this.db.from("decisions").insert({ event_id: ev.id, session_date: this.today, symbol: n.symbols[0], stage: "triage", status: "rejected", first_gate: "T1-model-failed", reason: "classifier unavailable or invalid JSON (fail closed)" }); continue; }
       const sym = tr.symbol && n.symbols.includes(tr.symbol) ? tr.symbol : null;
@@ -193,7 +194,7 @@ export class Engine {
       // V2 blind reviewer (fail closed)
       let verdict: "agree" | "uncertain" | "disagree" = "disagree"; let review = null;
       if (llm && (await this.callsToday("review")) < this.cfg.llm.max_review_per_day) {
-        review = await callJson(llm, { purpose: "review", model: this.d.env.get("MODEL_VERIFY") ?? "claude-sonnet-5-5", system: SYSTEM_REVIEW, user: `Ticker ${cand.symbol}. Claimed catalyst class: ${cand.catalyst}.\nHeadline: ${dec.events.headline}\nSummary: ${dec.events.summary}\nSources: ${cand.sources.map((s) => s.name).join(", ")}\nMarket: price ${cand.price}, move today ${cand.chasePct.toFixed(1)}%, spread ${cand.spreadPct.toFixed(2)}%`, schema: ReviewSchema, maxTokens: this.cfg.llm.max_tokens });
+        review = await callJson(llm, { purpose: "review", model: this.d.env.get("MODEL_VERIFY") ?? "gemini-3.5-flash", system: SYSTEM_REVIEW, user: `Ticker ${cand.symbol}. Claimed catalyst class: ${cand.catalyst}.\nHeadline: ${dec.events.headline}\nSummary: ${dec.events.summary}\nSources: ${cand.sources.map((s) => s.name).join(", ")}\nMarket: price ${cand.price}, move today ${cand.chasePct.toFixed(1)}%, spread ${cand.spreadPct.toFixed(2)}%`, schema: ReviewSchema, maxTokens: this.cfg.llm.max_tokens });
         if (review) verdict = review.verdict;
       }
       if (!review) { await rej("G12-verification", "reviewer unavailable/invalid: fail closed", { verdict: "none" }); continue; }
@@ -321,7 +322,7 @@ export class Engine {
       let r = handleMail(m, own, this.policy, baseConfig);
       if (!r.ignored && r.role !== "other" && r.decisions.every((x) => x.intent.kind === "unknown")) { // LLM parser fallback, whitelist + code-computed direction
         const llm = this.llm();
-        const p = llm ? await callJson(llm, { purpose: "mail_parse", model: this.d.env.get("MODEL_TRIAGE") ?? "claude-haiku-5-5", system: SYSTEM_MAIL, user: sanitize(`${m.subject}\n${m.body}`, 3000), schema: MailSchema, maxTokens: 300 }) : null;
+        const p = llm ? await callJson(llm, { purpose: "mail_parse", model: this.d.env.get("MODEL_TRIAGE") ?? "gemini-3.5-flash-lite", system: SYSTEM_MAIL, user: sanitize(`${m.subject}\n${m.body}`, 3000), schema: MailSchema, maxTokens: 300 }) : null;
         if (p) {
           const ints: Intent[] = p.intents.map((i): Intent => {
             const v = i.value;

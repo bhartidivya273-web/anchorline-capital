@@ -1,2 +1,2 @@
-{ "verified": false, "note": "USD per 1M tokens; UNVERIFIED until checked against provider price page (V8)",
-  "models": { "claude-haiku-5-5": {"in": 1.0, "out": 5.0}, "claude-sonnet-5-5": {"in": 3.0, "out": 15.0} } }
+{ "verified": false, "note": "USD per 1M tokens; ESTIMATES for gemini-3.5-* (published price not checked), UNVERIFIED (V8)",
+  "models": { "gemini-3.5-flash-lite": {"in": 0.10, "out": 0.40}, "gemini-3.5-flash": {"in": 0.30, "out": 2.50} } }

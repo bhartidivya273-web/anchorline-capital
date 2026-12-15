@@ -8,22 +8,24 @@ export const costUsd = (model: string, i: number, o: number) => { const p = (pri
 export async function callJson<T>(d: LlmDeps, o: { purpose: string; model: string; system: string; user: string; schema: z.ZodType<T>; maxTokens: number }): Promise<T | null> {
   if ((await d.spentToday()) >= d.budgetUsd) { await d.log({ purpose: o.purpose, model: o.model, status: "budget_stop", cost_usd: 0 }); return null; }
   const f = d.fetchFn ?? fetch;
-  let msgs: { role: string; content: string }[] = [{ role: "user", content: o.user }];
+  type Turn = { role: "user" | "model"; parts: { text: string }[] };
+  let msgs: Turn[] = [{ role: "user", parts: [{ text: o.user }] }];
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await f("https://api.anthropic.com/v1/messages", {
-      method: "POST", headers: { "x-api-key": d.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: o.model, max_tokens: o.maxTokens, temperature: 0, system: [{ type: "text", text: o.system, cache_control: { type: "ephemeral" } }], messages: msgs }),
+    const r = await f(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(o.model)}:generateContent`, {
+      method: "POST", headers: { "x-goog-api-key": d.apiKey, "content-type": "application/json" },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: o.system }] }, contents: msgs, generationConfig: { temperature: 0, maxOutputTokens: o.maxTokens, responseMimeType: "application/json" } }),
     });
     if (!r.ok) { await d.log({ purpose: o.purpose, model: o.model, status: `http_${r.status}`, cost_usd: 0 }); return null; }
-    const j = await r.json() as { content: { text: string }[]; usage: { input_tokens: number; output_tokens: number } };
-    const text = j.content?.map((c) => c.text).join("") ?? "";
-    const cost = costUsd(o.model, j.usage?.input_tokens ?? 0, j.usage?.output_tokens ?? 0);
+    const j = await r.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[]; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } };
+    const text = j.candidates?.[0]?.content?.parts?.map((c) => c.text ?? "").join("") ?? "";
+    const inTok = j.usageMetadata?.promptTokenCount ?? 0, outTok = (j.usageMetadata?.candidatesTokenCount ?? 0) + (j.usageMetadata?.thoughtsTokenCount ?? 0);
+    const cost = costUsd(o.model, inTok, outTok);
     const m = text.match(/\{[\s\S]*\}/);
     let parsed: z.SafeParseReturnType<unknown, T> | null = null;
     try { parsed = m ? o.schema.safeParse(JSON.parse(m[0])) : null; } catch { parsed = null; }
-    await d.log({ purpose: o.purpose, model: o.model, in_tokens: j.usage?.input_tokens, out_tokens: j.usage?.output_tokens, cost_usd: cost, price_verified: prices.verified, status: parsed?.success ? "ok" : `invalid_attempt_${attempt}` });
+    await d.log({ purpose: o.purpose, model: o.model, in_tokens: inTok, out_tokens: outTok, cost_usd: cost, price_verified: prices.verified, status: parsed?.success ? "ok" : `invalid_attempt_${attempt}` });
     if (parsed?.success) return parsed.data;
-    msgs = [...msgs, { role: "assistant", content: text }, { role: "user", content: "Invalid. Reply with ONLY one JSON object that matches the schema exactly." }];
+    msgs = [...msgs, { role: "model", parts: [{ text }] }, { role: "user", parts: [{ text: "Invalid. Reply with ONLY one JSON object that matches the schema exactly." }] }];
   }
   return null;
 }
