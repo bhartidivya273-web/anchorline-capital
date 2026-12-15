@@ -11,8 +11,11 @@
 1. Alpaca **paper** key pair (+ optional 2nd paper account for tests) → Supabase secrets `ALPACA_KEY_ID`, `ALPACA_SECRET`.
 2. Anthropic API key (spend limit) → `ANTHROPIC_API_KEY`.
 3. Gmail mailbox + app password → `MAIL_ADDRESS`, `MAIL_APP_PASSWORD`, `SEC_CONTACT_EMAIL`, `DASHBOARD_URL`.
-4. Approve creating Supabase project `anchorline` (free, $0) — create call was denied by the permission classifier; user must allow it.
+4. Run `npx supabase login` once in a terminal (lets me deploy functions with the CLI instead of pasting a 64 KB bundle through chat).
 5. Confirm pilot dates (default 14–18 Dec) and GitHub repo visibility (public recommended).
 
+## State
+Supabase project `anchorline` ref `udgxqkuecqvkdvvpisis` (ap-south-1, free) CREATED; migration 0001 APPLIED; view tokens in `docs/links.local.md` (git-ignored). Bundles built with esbuild into `dist/` (see commands in history: bundle, rewrite bare imports to `npm:`).
+
 ## Next
-Create Supabase project → apply `supabase/migrations/0001_init.sql` → deploy `tick` + `api` (verify_jwt=false) → set secrets → schedule `pg_cron` → deploy `web/` to Vercel (set `web/config.js` API_URL) → run T1/T2/T6/T8 + walking skeleton on first minutes of session → fill validation_results → go-live checklist.
+Deploy `tick` + `api` (verify_jwt=false) → set secrets → schedule `pg_cron` → deploy `web/` to Vercel (set `web/config.js` API_URL) → run T1/T2/T6/T8 + walking skeleton on first minutes of session → fill validation_results → go-live checklist.

@@ -7,3 +7,4 @@ logs/
 .vercel/
 .supabase/
 dist/
+docs/links.local.md
