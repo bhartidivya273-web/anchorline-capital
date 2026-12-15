@@ -125,3 +125,27 @@ describe("pacing and learning", () => {
   it("ladder advances with need but shortfall is only reported", () => { expect(pace(0, 0, 4).ladder).toBe(4); expect(pace(20, 3, 1).ladder).toBe(1); expect(pace(0, 0, 4).note).toMatch(/never relaxed/); });
   it("Beta update: wins raise and losses lower a source's weight", () => { const w = weight(update(PRIOR, abnormal(3, 0))); expect(w).toBeGreaterThan(weight(PRIOR)); expect(weight(update(PRIOR, abnormal(-3, 0)))).toBeLessThan(weight(PRIOR)); });
 });
+
+import { robustSpread } from "../supabase/functions/_shared/quality.ts";
+describe("quote quality (fixtures from 15 Dec 2026 live observations)", () => {
+  const now = Date.parse("2026-12-15T16:50:58Z");
+  const tight = (ask: number, bid: number) => ({ ap: ask, bp: bid });
+  const many = (n: number, ask: number, bid: number) => Array.from({ length: n }, () => tight(ask, bid));
+  it("one transient wide IEX quote no longer fails a liquid name (DIS 2.21% instant vs 0.05% typical)", () => {
+    const rec = [...many(9, 131.02, 130.95), tight(133.8, 130.9)];
+    const r = robustSpread(rec, { ap: 133.8, bp: 130.9, t: "2026-12-15T16:50:56Z" }, tight(130.82, 130.78), now);
+    expect(r.ok).toBe(true); expect(r.spreadPct).toBeLessThan(0.4);
+  });
+  it("persistently wide name still fails (CEG-style 3.8% IEX book, consolidated tight => uses the wider median)", () => {
+    const r = robustSpread(many(10, 254.46, 245.02), { ap: 254.46, bp: 245.02, t: "2026-12-15T16:50:57Z" }, tight(243.61, 243.32), now);
+    expect(r.ok).toBe(true); expect(r.spreadPct).toBeGreaterThan(0.4);
+  });
+  it("wide consolidated quote fails even when IEX looks tight", () => {
+    const r = robustSpread(many(10, 100.02, 100.0), { ap: 100.02, bp: 100, t: "2026-12-15T16:50:57Z" }, tight(101, 100), now);
+    expect(r.spreadPct).toBeGreaterThan(0.4);
+  });
+  it("too few samples or a stale latest quote fails closed", () => {
+    expect(robustSpread(many(3, 10.01, 10), { ap: 10.01, bp: 10, t: "2026-12-15T16:50:57Z" }, undefined, now).ok).toBe(false);
+    expect(robustSpread(many(10, 10.01, 10), { ap: 10.01, bp: 10, t: "2026-12-15T16:40:00Z" }, undefined, now).ok).toBe(false);
+  });
+});

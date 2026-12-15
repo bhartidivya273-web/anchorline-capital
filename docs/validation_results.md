@@ -27,3 +27,10 @@
 - Mailbox restricted to the assignment channel (`REPORT_TO` address): IMAP search is `UNSEEN FROM <channel>`, other senders are never read, stored or marked seen.
 - BLOCKED: Gmail rejects the supplied credentials on IMAP login and SMTP (535 5.7.8). Report email, acknowledgements and instruction mail unverified. Likely cause: app password invalid or app passwords/IMAP disabled by the school Google Workspace admin.
 - NOT RUN: T1/T2/T6/T8 (no qualifying trade yet; no synthetic orders placed on the assessed account), V1/V3/V4/V5/V8.
+
+## 15 Dec 2026 (late) — spread / missing-data investigation (V1 feed coverage, evidence)
+- G0-data rejections (TITC, METSO) are correct: not US-tradable names. No change.
+- G2-spread rejections were a measurement problem, not a market fact. Same minute, live snapshots: DIS 0.053% (rejected earlier at 2.21%), COST 0.19% (rejected at 6.63%), AAPL 0.16%; CEG genuinely wide on IEX (3.78%) but 0.12% on the consolidated delayed-SIP quote. IEX is one venue's book and one instant can be far wider than the tradable market. `feed=sip` for latest data is not permitted on this plan; `delayed_sip` (15 min old, consolidated) is.
+- Fix (`_shared/quality.ts`, used by the engine): spread = the WIDER of (median of up to 100 IEX quotes from the last 10 min) and (delayed consolidated quote); fail closed to G0-data if under 5 usable quotes or latest IEX quote older than 3 min. Limit stays 0.4%; nothing relaxed. Four fixture tests added (transient-wide passes, persistently wide fails, wide consolidated fails, sparse/stale fails). Tests 52/52, typecheck clean, redeployed.
+- Mail: second credential check after re-sync, IMAP LOGIN and SMTP 535 still rejected. Still BLOCKED on a valid Gmail app password / admin policy.
+- Fixture coverage only (no second paper account): gates, sizing, policy/email authority, pacing, LLM fail-closed and quote quality run as unit tests. T1/T2/T6/T8 (broker order lifecycle) remain NOT RUN; they will be evidenced by the first genuine news-driven trade rather than synthetic orders on the assessed account.

@@ -1,3 +1,4 @@
+import { robustSpread } from "./quality.ts";
 import { DateTime } from "luxon";
 import { baseConfig, basePolicy, configHash, effective, type Config, type Policy } from "./config.ts";
 import { Alpaca, type Order, type Position } from "./alpaca.ts";
@@ -141,7 +142,7 @@ export class Engine {
     if (!pend?.length) return { pending: 0 };
     const syms = [...new Set<string>(pend.map((p: { symbol: string }) => p.symbol))];
     const start = DateTime.fromISO(this.today).minus({ days: 40 }).toISODate()!;
-    const [snaps, bars] = await Promise.all([this.d.alp.snapshots(syms), this.d.alp.bars(syms, start).catch(() => ({ bars: {} as Record<string, never[]> }))]);
+    const [snaps, bars, delayed] = await Promise.all([this.d.alp.snapshots(syms), this.d.alp.bars(syms, start).catch(() => ({ bars: {} as Record<string, never[]> })), this.d.alp.snapshots(syms, "delayed_sip").catch(() => ({}))]);
     const { data: openT } = await this.db.from("trades").select("*").in("status", ["pending", "open", "exiting"]);
     const { data: newT } = await this.db.from("trades").select("decision_id").eq("entry_session", this.today);
     let newToday = newT?.length ?? 0;
@@ -178,8 +179,11 @@ export class Engine {
           if (cik) { const k = await recent8K(sym, cik, ua, DateTime.fromJSDate(now).minus({ days: 1 }).toISODate()!, this.d.fetchFn); if (k.blocked) await this.fresh("sec_edgar", false, "HTTP 403/429: backing off 30 min", 30); else if (k.found) sources.push({ name: "sec_8k", primary: true, credibility: 0.8 }); else await this.fresh("sec_edgar", true); }
         } catch (e) { await this.fresh("sec_edgar", false, String(e)); }
       }
+      const rq = await this.d.alp.quotes(sym, new Date(now.getTime() - 10 * 60e3).toISOString()).catch(() => []);
+      const rs = robustSpread(rq, sn.latestQuote, (delayed as Record<string, { latestQuote?: { ap: number; bp: number } }>)[sym]?.latestQuote, now.getTime());
+      if (!rs.ok) { await rej("G0-data", `quote quality: ${rs.why}`); continue; }
       const { data: recent } = await this.db.from("trades").select("entry_session").eq("symbol", sym).gte("entry_session", DateTime.fromISO(this.today).minus({ days: 10 }).toISODate()!);
-      const cand: Candidate = { symbol: sym, eventId: String(ev.id), catalyst: dec.catalyst, direction: "positive", confidence: dec.evidence?.triage?.confidence ?? 0, eventAgeHours: (now.getTime() - new Date(ev.published_at).getTime()) / 3600e3, price, avgDollarVolume: adv, spreadPct: ask && bid ? (ask - bid) / ((ask + bid) / 2) * 100 : 99, chasePct: Math.max(0, (price - prevClose) / prevClose * 100), relVolume: relVol, tradable: !!asset?.tradable && asset.status === "active", usEquity: asset?.class === "us_equity" && ["NYSE", "NASDAQ", "AMEX", "ARCA", "BATS"].includes(asset.exchange), sources, sector: dec.evidence?.sector ?? "unknown", recentlyTraded: (recent?.length ?? 0) > 0 };
+      const cand: Candidate = { symbol: sym, eventId: String(ev.id), catalyst: dec.catalyst, direction: "positive", confidence: dec.evidence?.triage?.confidence ?? 0, eventAgeHours: (now.getTime() - new Date(ev.published_at).getTime()) / 3600e3, price, avgDollarVolume: adv, spreadPct: rs.spreadPct, chasePct: Math.max(0, (price - prevClose) / prevClose * 100), relVolume: relVol, tradable: !!asset?.tradable && asset.status === "active", usEquity: asset?.class === "us_equity" && ["NYSE", "NASDAQ", "AMEX", "ARCA", "BATS"].includes(asset.exchange), sources, sector: dec.evidence?.sector ?? "unknown", recentlyTraded: (recent?.length ?? 0) > 0 };
       const g = runGates(cand, this.cfg, this.policy);
       if (!g.pass) { await rej(g.gate, g.reason, { evidence: { ...dec.evidence, candidate: cand } }); continue; }
       if (brk !== "none" || this.policy.flatten_now) { await rej("B-breaker", `entries blocked: breaker=${brk} flatten=${this.policy.flatten_now}`); continue; }
