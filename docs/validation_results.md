@@ -48,3 +48,9 @@
 - Evidence: local token exchange HTTP 200 with refresh token; refresh grant HTTP 200; Gmail profile = the authorised Workspace mailbox. `MAIL_ADDRESS` corrected to that profile address.
 - Live send: outbox report row sent 16:30:13Z (attempts 1). Live receive: `mail_in` freshness ok at 16:31:02Z (inbox query for the authorised sender). Auto-refresh worked on every tick (access tokens are minted from the refresh token each run).
 - Not yet verified: handling of a real inbound change-of-conditions email from squad_1 (needs a real email); a stale duplicate report row (id 1, 8 failed attempts) remains in the outbox and will not retry.
+
+## Requirements audit vs live evidence (2026-12-16 16:45Z)
+- PASS: paper-only guard + no live endpoint string in repo; no `.env` tracked; 56/56 tests, tsc clean; engine ticking every minute (heartbeat idle, 0 incidents); Neon schema live; Gmail send+receive+refresh live; reports generated for 15 and 16 Dec and the 16 Dec one delivered; dashboard root + 3 views HTTP 200 with no login; public repo; cost ledger $0.0078 total.
+- CRITICAL GAP 1: 0 trades, 0 positions after 2 sessions. 165 decisions: T0-budget 62, G0-data 30, T1-not-actionable 29, G2-spread 21, T1-model-failed 15, G8 4, G2-price 2, G2-liquidity 1, G12 1. The triage call cap (`max_triage_per_day`=60, counts failed JSON attempts too) was exhausted on 15 and 16 Dec; the remaining events were rejected permanently without triage. Cost is negligible ($0.0078 total vs $4/day budget). Decision needed: raise the cap (cost control, not a quality gate) and re-freeze config.
+- CRITICAL GAP 2: >=20 completed trades is not reachable with 0 so far and about 2.5 sessions left; shortfall will be reported honestly (no relaxed gates).
+- NOT VERIFIED (no genuine trade / no real Karthik email yet): T1/T2/T6/T8 broker lifecycle, stop-within-60s, exits, inbound email policy change (emails table empty), V3/V4/V5/V8.
