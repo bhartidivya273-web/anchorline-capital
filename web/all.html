@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Anchorline Capital — all views</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:#f6f7f9;color:#1b1f24}
+header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #e3e6ea;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:16px;margin:0 12px 0 0}button{font:inherit;border:1px solid #cfd5dc;background:#fff;border-radius:8px;padding:6px 14px;cursor:pointer}
+button[aria-selected=true]{background:#1b1f24;color:#fff;border-color:#1b1f24}a{margin-left:auto;font-size:13px;color:#4a5560}
+iframe{display:block;width:100%;height:calc(100vh - 56px);border:0;background:#fff}p{padding:24px}
+</style></head><body>
+<header><h1>Anchorline Capital</h1><div role="tablist" id="tabs"></div><a id="open" target="_blank" rel="noopener">Open this view on its own</a></header>
+<main id="main"></main>
+<script>
+// One link for all three views: /all/<karthik>/<family>/<anand>. Tokens live only in the link, never in the repo.
+const [, , k, f, a] = location.pathname.split('/');
+const views = [["Karthik (full)", "k", k], ["Representative family", "f", f], ["Mr Anand (summary)", "a", a]].filter((v) => v[2]);
+const main = document.getElementById('main'), tabs = document.getElementById('tabs'), open = document.getElementById('open');
+if (!views.length) main.innerHTML = '<p>This link is not valid.</p>';
+else {
+  const frame = document.createElement('iframe'); frame.title = 'Dashboard view'; main.appendChild(frame);
+  const show = (i) => { const [, p, t] = views[i]; frame.src = `/${p}/${t}`; open.href = frame.src; [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', String(i === j))); history.replaceState(null, '', '#' + p); };
+  views.forEach(([label], i) => { const b = document.createElement('button'); b.role = 'tab'; b.textContent = label; b.onclick = () => show(i); tabs.appendChild(b); });
+  show(Math.max(0, views.findIndex((v) => '#' + v[1] === location.hash)));
+}
+</script></body></html>
