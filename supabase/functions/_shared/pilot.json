@@ -16,7 +16,7 @@
     "report_offset_min_before_open": 90, "decide_offsets_min_after_open": [5, 45, 120, 240],
     "planned_exit_before_close_min": 15, "hard_exit_before_close_min": 30, "final_flatten_before_close_min": 20, "fill_timeout_min": 3
   },
-  "llm": { "daily_budget_usd": 4, "max_triage_per_day": 60, "max_review_per_day": 20, "max_tokens": 700 },
+  "llm": { "daily_budget_usd": 4, "max_triage_per_day": 250, "max_review_per_day": 20, "max_tokens": 700 },
   "infra": { "monthly_usd": 0, "note": "Supabase free + Vercel hobby; model cost logged per call" },
   "email": { "channel_address": "squad_1@pg27.mesaschool.co", "auth_mode": "address_only" },
   "families": [
