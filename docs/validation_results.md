@@ -70,3 +70,10 @@
 - Motion: count-up, line draw-in, allocation grow, linked hover, view cross-fade, skeleton loading, heartbeat pulse, live "updated ago", 60 s refresh with changed-tile flash, keys 1/2/3. All off under `prefers-reduced-motion`.
 - Behaviour change: "≥ 20 completed trades" is shown as progress ("In progress"), not a failed rule, so a quiet pilot reads as healthy. The compliance data itself is unchanged.
 - Verified: served page SHA1 equals local file (b3596869…); root 307 → all-in-one view; k/f/a links 200; no console errors; all three views rendered against live data. Not verified: mobile layout in a real phone, a populated state with real trades (none exist yet).
+
+## D19 — "Capital in Motion" dashboard redesign deployed (2026-12-16, user-approved after preview)
+- Frontend only (`web/`): new design system, 3 stakeholder views (Karthik / Family / Mr Anand) with persona labels and a "who am I viewing" strip, Follow the Signal (8 recorded stages), LIVE / SIMULATED badge + live-check panel, risk radar, funnel, heatmap, journal, mission pace.
+- Deployed to existing Vercel project via git source (main @ 91abb42). Same URL, same view tokens; no backend, engine, config-freeze, cron or Neon change. `supabase/` untouched (diff main..branch had no backend files).
+- Verified on production: `/` → 307 to all-in-one; `/all/..`, `/k/..`, `/f/..`, `/a/..`, `/evidence/..` return 200; all three views render with LIVE badge; `/demo.js` 404 (simulated fixtures live in `web-dev/`, local only); API `?health=1` ok, heartbeat running.
+- Decisions: stage order follows real engine order (risk checks before independent verification); market status is schedule-based (holidays not checked); unavailable data shown as such (source-reliability scores, per-rule pass log, benchmark, heat/gap-stress, report bodies).
+- Not verified: Safari/real touch devices/screen readers; approved-trade journey only seen with simulated fixtures (0 real trades so far).
