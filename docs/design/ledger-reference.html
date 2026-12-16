@@ -1,0 +1,213 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Anchorline Capital — Portfolio Dashboard</title>
+<style>
+/* ===== Design tokens (Ledger direction — see docs/design/DESIGN.md) ===== */
+:root{color-scheme:light;
+ --bg:#f4efe4;--side:#ece6d7;--surface:#fbf8f1;--raised:#fff;--border:#ddd5c2;--border-strong:#c9bfa8;--grid:#e6dfcd;
+ --text:#1b1a17;--text2:#5e5a50;--primary:#14403a;--on-primary:#fbf8f1;--accent:#c8452d;
+ --success:#1f6b3a;--success-bg:#e2eee4;--warning:#8a5a00;--warning-bg:#f5ead0;--error:#b3261e;--error-bg:#f5dfdb;--info-bg:#e6ece9;
+ --s1:#1f5fa8;--s2:#c2571a;--s3:#1f8a6a;--s4:#b88400;--s5:#a23b72;--s6:#5b5bd6;--cash:#cfc6b0;
+ --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --r1:6px;--r2:10px;--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--sp6:32px;
+ --ease:cubic-bezier(.2,.7,.2,1);--t1:.15s;--t2:.35s;--t3:.9s}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums}a{color:var(--primary);text-underline-offset:2px}a:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--border);padding:var(--sp5) var(--sp4);display:flex;flex-direction:column;gap:var(--sp5);position:sticky;top:0;height:100vh}
+.brand b{display:block;font:600 19px var(--serif);color:var(--primary);letter-spacing:.005em}.brand span{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.12em}
+nav{display:flex;flex-direction:column;gap:var(--sp1)}.navh{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.12em;margin:0 10px 6px}
+nav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:var(--r1);color:var(--text2);font-weight:500;transition:background var(--t1),color var(--t1)}
+nav button:hover{background:#e3dcc9;color:var(--text)}nav button:focus-visible{outline:2px solid var(--accent)}nav button[aria-current=true]{background:var(--primary);color:var(--on-primary);font-weight:600}
+nav svg{width:16px;height:16px;flex:none}nav kbd{margin-left:auto;font:500 11px var(--sans);opacity:.6;border:1px solid currentColor;border-radius:4px;padding:0 5px}
+.sidefoot{margin-top:auto;font-size:12px;color:var(--text2);display:flex;flex-direction:column;gap:var(--sp2);border-top:1px solid var(--border);padding-top:var(--sp4)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--success)}.dot.live{animation:pulse 2s infinite}.dot.bad{background:var(--error);animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,107,58,.45)}70%{box-shadow:0 0 0 7px rgba(31,107,58,0)}100%{box-shadow:0 0 0 0 rgba(31,107,58,0)}}
+main{padding:var(--sp5) var(--sp6) 48px;min-width:0;max-width:1320px}
+.view{animation:fadein var(--t2) var(--ease)}@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--sp4);flex-wrap:wrap;margin-bottom:var(--sp4)}
+.top h1{margin:0;font:600 28px/1.15 var(--serif);letter-spacing:-.005em}.top p{margin:4px 0 0;color:var(--text2);font-size:13px}
+.badges{display:flex;gap:var(--sp2);flex-wrap:wrap}.badge{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--surface);border:1px solid var(--border);color:var(--text2)}
+.strip{display:flex;gap:var(--sp3);align-items:flex-start;padding:var(--sp3) var(--sp4);border-radius:var(--r2);border:1px solid var(--border);background:var(--info-bg);margin-bottom:var(--sp4)}
+.strip .ico{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;background:var(--primary);color:var(--on-primary)}
+.strip b{font-weight:650}.strip small{display:block;color:var(--text2);font-size:12.5px;margin-top:2px}
+.strip.warn{background:var(--warning-bg)}.strip.warn .ico{background:var(--warning)}.strip.bad{background:var(--error-bg)}.strip.bad .ico{background:var(--error)}.strip.good{background:var(--success-bg)}.strip.good .ico{background:var(--success)}
+.kpis{display:grid;gap:var(--sp3);grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:var(--sp4)}@media (max-width:1180px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:620px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:var(--sp4);transition:background var(--t3)}.kpi.flash{background:#efe3b8}
+.kpi h3{margin:0;font-size:11px;color:var(--text2);font-weight:650;text-transform:uppercase;letter-spacing:.09em}.kpi .v{font:600 29px/1.1 var(--serif);margin-top:8px;letter-spacing:-.01em}
+.kpi .s{font-size:12.5px;color:var(--text2);margin-top:6px}.up{color:var(--success)}.down{color:var(--error)}
+.bar{height:6px;border-radius:99px;background:var(--grid);margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:var(--primary);transform-origin:left;animation:grow var(--t3) var(--ease)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.grid{display:grid;gap:var(--sp3);grid-template-columns:repeat(12,1fr)}.c8{grid-column:span 8}.c4{grid-column:span 4}.c6{grid-column:span 6}.c12{grid-column:span 12}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:var(--sp4) var(--sp5);min-width:0}
+.panel h2{margin:0 0 2px;font:600 17px var(--serif)}.panel .sub{color:var(--text2);font-size:12.5px;margin-bottom:var(--sp3)}.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:var(--r1);overflow:hidden}.seg button{all:unset;box-sizing:border-box;cursor:pointer;font-size:12px;padding:4px 10px;color:var(--text2)}.seg button[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.chart{position:relative}.chart svg{display:block;width:100%;height:270px;overflow:visible}.tip{position:absolute;pointer-events:none;background:var(--text);color:var(--surface);border-radius:var(--r1);padding:6px 10px;font-size:12px;white-space:nowrap;opacity:0;transform:translate(-50%,-125%);transition:opacity var(--t1)}
+.line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s var(--ease) .1s forwards}@keyframes draw{to{stroke-dashoffset:0}}.areafade{animation:fadein 1s var(--ease) .5s backwards}
+details.tbl{margin-top:var(--sp2);font-size:12.5px;color:var(--text2)}details.tbl summary{cursor:pointer}details.tbl table{margin-top:6px}
+.alloc{display:flex;height:16px;gap:2px;border-radius:var(--r1);overflow:hidden;margin:6px 0 var(--sp4)}.alloc i{display:block;height:100%;transform-origin:left;animation:grow var(--t3) var(--ease);transition:opacity var(--t1)}
+.legend{display:flex;flex-direction:column;gap:2px;font-size:13px}.legend div{display:flex;align-items:center;gap:var(--sp2);padding:5px 6px;border-radius:var(--r1);transition:background var(--t1)}.legend .sw{width:10px;height:10px;border-radius:3px;flex:none}.legend .r{margin-left:auto;color:var(--text2)}
+.dim .alloc i:not(.hot),.dim .legend div:not(.hot){opacity:.35}.legend div.hot{background:#efe9d9}
+.checks{display:flex;flex-direction:column}.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}.check:last-child{border-bottom:0}
+.ic{min-width:20px;height:20px;padding:0 5px;border-radius:99px;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none;margin-top:1px}.ic.ok{background:var(--success-bg);color:var(--success)}.ic.bad{background:var(--error-bg);color:var(--error)}.ic.inf{background:var(--info-bg);color:var(--primary)}
+.check small{display:block;color:var(--text2)}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--text2);font-weight:650;font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:8px 10px;border-bottom:1px solid var(--border-strong);white-space:nowrap;position:sticky;top:0;background:var(--surface)}
+td{padding:11px 10px;border-bottom:1px solid var(--border);vertical-align:top}tr:last-child td{border-bottom:0}tbody tr{transition:background var(--t1)}tbody tr:hover{background:#f3eddd}
+.tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:5px;background:var(--side);color:var(--text2);white-space:nowrap}.tag.ok{background:var(--success-bg);color:var(--success)}.tag.bad{background:var(--error-bg);color:var(--error)}.tag.warn{background:var(--warning-bg);color:var(--warning)}
+.empty{padding:var(--sp5);text-align:center;color:var(--text2);font-size:13px;line-height:1.6}.empty b{display:block;font:600 16px var(--serif);color:var(--text);margin-bottom:2px}
+.hbar{display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;font-size:12.5px;margin:8px 0}.hbar .t{height:10px;background:var(--grid);border-radius:3px;overflow:hidden}.hbar .t i{display:block;height:100%;background:var(--primary);border-radius:0 3px 3px 0;transform-origin:left;animation:grow var(--t3) var(--ease)}.hbar .t i.ok{background:var(--success)}.hbar .lab{color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.minis{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp2)}.mini{background:var(--bg);border-radius:var(--r1);padding:10px 12px}.mini b{display:block;font:600 20px var(--serif);margin-top:2px}.mini span{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.08em}
+.foot{color:var(--text2);font-size:12px;margin-top:var(--sp5);text-align:center}pre{white-space:pre-wrap;background:var(--bg);padding:12px;border-radius:var(--r1);font-size:12px;color:var(--text2)}
+.sk{background:linear-gradient(90deg,var(--grid) 25%,#efe9d9 50%,var(--grid) 75%);background-size:300% 100%;animation:shim 1.4s infinite;border-radius:var(--r2)}@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+@media (max-width:980px){.shell{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px var(--sp4);gap:var(--sp3)}nav{flex-direction:row;flex-wrap:wrap}.navh,.sidefoot,nav kbd{display:none}.c8,.c4,.c6{grid-column:span 12}main{padding:var(--sp4)}.top h1{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;transition-duration:.001s!important}.line{stroke-dashoffset:0}}
+@media print{aside{display:none}.shell{display:block}body{background:#fff}.panel,.kpi{break-inside:avoid}}
+</style></head><body>
+<div class="shell">
+<aside><div class="brand"><b>Anchorline</b><span>Capital · paper pilot</span></div>
+<nav id="nav" aria-label="Views"><div class="navh">Views</div></nav>
+<div class="sidefoot"><div id="hb"><span class="dot live"></span>Engine live</div><div>Alpaca <b>paper</b> account · $100k start</div><div>Learning exercise. Not investment advice.</div></div></aside>
+<main id="app" aria-live="polite"><div class="sk" style="height:60px;margin-bottom:16px"></div><div class="sk" style="height:110px;margin-bottom:16px"></div><div class="sk" style="height:300px"></div></main>
+</div>
+<script src="/config.js"></script>
+<script>
+const $=s=>document.querySelector(s),app=$('#app'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const m=(n,d=2)=>n==null||isNaN(n)?'—':(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pc=n=>n==null||isNaN(n)?'—':(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(2)+'%';
+const cl=n=>n>0?'up':n<0?'down':'';const arrow=n=>n>0?'▲ ':n<0?'▼ ':'';
+const ist=t=>t?new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' IST':'—';
+const SER=['--s1','--s2','--s3','--s4','--s5','--s6'].map(v=>`var(${v})`);
+const ICON={k:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',f:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2.2 1.3-4 4-4"/></svg>',a:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>'};
+const LABEL={k:'Portfolio manager',f:'Family view',a:'Mr Anand summary'};
+/* count-up: lands the eye on the headline figure once; skipped for reduced motion */
+function countUp(root){root.querySelectorAll('[data-v]').forEach(el=>{const to=+el.dataset.v,f=el.dataset.f,fmt=x=>f==='m0'?m(x,0):f==='m'?m(x):f==='pc'?pc(x):f==='i'?String(Math.round(x)):x;if(RM||isNaN(to)){el.textContent=fmt(to);return}
+ const t0=performance.now(),D=700;const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmt(to*e);if(k<1)requestAnimationFrame(step);else el.textContent=fmt(to)};requestAnimationFrame(step)})}
+const num=(v,f)=>`<span data-v="${v??''}" data-f="${f}">${f==='m0'?m(v,0):f==='m'?m(v):f==='pc'?pc(v):v}</span>`;
+const kpi=(h,v,s='',extra='')=>`<div class="kpi"><h3>${h}</h3><div class="v num">${v}</div>${s?`<div class="s">${s}</div>`:''}${extra}</div>`;
+
+function navChart(series,start,range){
+  if(!series||series.length<2)return '<div class="empty"><b>Building the chart</b>The value line appears once a few snapshots have been recorded.</div>';
+  let ser=series;if(range==='day'){const last=series.at(-1).t.slice(0,10);ser=series.filter(p=>p.t.slice(0,10)===last);if(ser.length<2)ser=series}
+  const W=760,H=270,L=62,R=64,T=14,B=30,step=Math.ceil(ser.length/600),pts=ser.filter((_,i)=>i%step===0||i===ser.length-1);
+  const ys=pts.map(p=>p.nav).concat(range==='day'?[]:[start]);let lo=Math.min(...ys),hi=Math.max(...ys);const pad=Math.max((hi-lo)*.2,start*.002);lo-=pad;hi+=pad;
+  const t0=+new Date(pts[0].t),t1=+new Date(pts.at(-1).t);const X=t=>L+(+new Date(t)-t0)/((t1-t0)||1)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const last=pts.at(-1),up=last.nav>=start,col=up?'var(--primary)':'var(--error)';
+  const line=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.nav).toFixed(1)).join('');
+  const area=line+`L${X(last.t).toFixed(1)},${H-B}L${L},${H-B}Z`;
+  let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--text2)">${m(v,0)}</text>`}
+  const days=[...new Set(pts.map(p=>p.t.slice(0,10)))];days.forEach(d=>{const p=pts.find(x=>x.t.startsWith(d));g+=`<text x="${X(p.t)+2}" y="${H-8}" font-size="11" fill="var(--text2)">${new Date(d+'T12:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}</text>`});
+  const byDay={};pts.forEach(p=>{const d=p.t.slice(0,10);(byDay[d]??={o:p.nav})['c']=p.nav});
+  window._nav={pts,X,Y,W,H};
+  const startLine=range==='day'?'':`<line x1="${L}" x2="${W-R}" y1="${Y(start)}" y2="${Y(start)}" stroke="var(--text2)" stroke-dasharray="4 4" opacity=".6"/><text x="${L}" y="${Y(start)-6}" font-size="11" fill="var(--text2)">Start ${m(start,0)}</text>`;
+  return `<div class="chart" id="navc"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Portfolio value from ${m(pts[0].nav)} to ${m(last.nav)}"><defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up?'#14403a':'#b3261e'}" stop-opacity=".16"/><stop offset="1" stop-color="${up?'#14403a':'#b3261e'}" stop-opacity="0"/></linearGradient></defs>${g}${startLine}
+  <path class="areafade" d="${area}" fill="url(#ga)"/><path class="line" pathLength="1" d="${line}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+  <circle cx="${X(last.t)}" cy="${Y(last.nav)}" r="4.5" fill="${col}" stroke="var(--surface)" stroke-width="2"/><text x="${X(last.t)+9}" y="${Y(last.nav)+4}" font-size="12.5" font-weight="650" fill="var(--text)">${m(last.nav,0)}</text>
+  <line id="xh" y1="${T}" y2="${H-B}" stroke="var(--text2)" opacity="0" vector-effect="non-scaling-stroke"/><circle id="xd" r="4.5" fill="${col}" stroke="var(--surface)" stroke-width="2" opacity="0"/><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" id="hit"/></svg><div class="tip" id="tip"></div></div>
+  <details class="tbl"><summary>View as table</summary><table><thead><tr><th>Day</th><th>Opening value</th><th>Latest value</th></tr></thead><tbody>${Object.entries(byDay).map(([d,v])=>`<tr><td>${d}</td><td class="num">${m(v.o)}</td><td class="num">${m(v.c)}</td></tr>`).join('')}</tbody></table></details>`}
+function wireChart(){const c=$('#navc');if(!c)return;const {pts,X,Y,W,H}=window._nav,svg=c.querySelector('svg'),tip=$('#tip'),xh=$('#xh'),xd=$('#xd'),hit=c.querySelector('#hit');
+  hit.addEventListener('mousemove',e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;let b=pts[0],bd=1e18;for(const p of pts){const d=Math.abs(X(p.t)-x);if(d<bd){bd=d;b=p}}
+   const px=X(b.t),py=Y(b.nav);xh.setAttribute('x1',px);xh.setAttribute('x2',px);xh.setAttribute('opacity',.45);xd.setAttribute('cx',px);xd.setAttribute('cy',py);xd.setAttribute('opacity',1);
+   tip.innerHTML=`<b class="num">${m(b.nav)}</b><br>${ist(b.t)}`;tip.style.left=(px/W*r.width)+'px';tip.style.top=(py/H*r.height)+'px';tip.style.opacity=1});
+  hit.addEventListener('mouseleave',()=>{tip.style.opacity=0;xh.setAttribute('opacity',0);xd.setAttribute('opacity',0)})}
+function chartPanel(d,title,sub){return `<section class="panel c8"><div class="ph"><div><h2>${title}</h2><div class="sub">${sub}</div></div><div class="seg" role="group" aria-label="Chart range"><button aria-pressed="${state.range!=='day'}" data-range="all">Pilot</button><button aria-pressed="${state.range==='day'}" data-range="day">Latest day</button></div></div><div id="chartbox">${navChart(d.series,d.start,state.range)}</div></section>`}
+
+function allocation(d){const nav=d.nav||1,pos=(d.positions_now||[]).slice().sort((a,b)=>b.v-a.v);
+  const top=pos.slice(0,6),rest=pos.slice(6).reduce((s,p)=>s+p.v,0);const items=top.map((p,i)=>({n:p.s,v:p.v,c:SER[i]}));if(rest)items.push({n:'Other',v:rest,c:'var(--text2)'});items.push({n:'Cash',v:d.cash,c:'var(--cash)'});
+  return `<div class="alloc" id="alloc">${items.filter(i=>i.v>0).map((i,k)=>`<i data-k="${k}" title="${esc(i.n)} ${m(i.v)}" style="width:${i.v/nav*100}%;background:${i.c}"></i>`).join('')}</div>
+  <div class="legend">${items.filter(i=>i.v>0).map((i,k)=>`<div data-k="${k}"><span class="sw" style="background:${i.c}"></span>${esc(i.n)}<span class="r num">${m(i.v,0)} · ${(i.v/nav*100).toFixed(1)}%</span></div>`).join('')}</div>${pos.length?'':'<div class="sub" style="margin:12px 0 0">No open positions: the portfolio is fully in cash, which is allowed when no news meets every rule.</div>'}`}
+function wireAlloc(){const root=$('#allocbox');if(!root)return;const set=k=>{root.classList.toggle('dim',k!=null);root.querySelectorAll('[data-k]').forEach(e=>e.classList.toggle('hot',e.dataset.k===k))};
+  root.querySelectorAll('[data-k]').forEach(e=>{e.addEventListener('mouseenter',()=>set(e.dataset.k));e.addEventListener('mouseleave',()=>set(null))})}
+
+const stTag=t=>t.status==='closed'?(t.pnl>0?'ok':'bad'):'warn';
+function tradeTable(ts,fam){if(!ts?.length)return '<div class="empty"><b>No trades yet</b>A quiet day is allowed. A trade without a good reason is worse than no trade.</div>';
+  return `<div class="table-wrap"><table><thead><tr><th>Stock</th><th>Status</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P&amp;L</th><th>Reason &amp; source</th></tr></thead><tbody>${ts.map(t=>`<tr>
+  <td><b>${esc(t.symbol)}</b><br><span class="tag">${esc((t.catalyst||'').replace(/_/g,' '))}</span> <span class="tag">tier ${esc(t.tier||'—')}</span></td>
+  <td><span class="tag ${stTag(t)}">${esc((t.exit_reason||t.status||'').replace(/_/g,' '))}</span></td>
+  <td class="num">${fam?t.qty_share:t.qty}</td><td class="num">${t.entry??'—'}<br><small style="color:var(--text2)">${esc(t.entry_session)}</small></td><td class="num">${t.exit??'—'}</td>
+  <td class="num ${cl(t.pnl)}">${t.pnl==null?'—':arrow(t.pnl)+m(Math.abs(t.pnl))}<br><small>${pc(t.ret_pct)}</small></td>
+  <td style="max-width:360px">${esc(t.thesis||'')}<br><a href="${esc(t.news_url||'#')}" target="_blank" rel="noopener">News source ↗</a> · <a href="/evidence/${t.id}">Our evidence</a></td></tr>`).join('')}</tbody></table></div>`}
+
+function kpis(d,fam){const inv=Math.max(0,d.nav-d.cash),pnl=d.nav-d.start,done=d.completed||0,tgt=d.target||20;
+  return `<div class="kpis">${kpi(fam?'Your share value':'Net asset value',num(d.nav,'m'),`<span class="${cl(pnl)}">${arrow(pnl)}${pc(d.return_pct)}</span> · ${m(pnl)} since start`)}
+  ${kpi('Cash',num(d.cash,'m'),`${(d.cash/d.nav*100).toFixed(1)}% of portfolio · floor 10%`)}
+  ${kpi('Invested',num(inv,'m'),`${(inv/d.nav*100).toFixed(1)}% gross · cap 60%`)}
+  ${kpi('Realised P&amp;L',`<span class="${cl(d.realized_pnl)}">${num(d.realized_pnl,'m')}</span>`,`Win rate ${d.win_rate==null?'—':Math.round(d.win_rate*100)+'%'}`)}
+  ${kpi('Completed trades',`${num(done,'i')}<span style="color:var(--text2);font-size:16px"> / ${tgt}</span>`,`${d.open||0} open now`,`<div class="bar" role="img" aria-label="${done} of ${tgt} trades"><i style="width:${Math.min(100,done/tgt*100)}%"></i></div>`)}</div>`}
+
+const isPace=c=>/completed trades/i.test(c.rule);
+/* plain-language state of the pilot: explains quiet periods instead of leaving an empty screen */
+function status(d){const hb=d.freshness?.heartbeat_age_s,bad=(d.compliance||[]).filter(c=>!c.ok&&!isPace(c));
+  if(hb!=null&&hb>=180)return ['bad','!','The engine has not checked in for '+Math.round(hb/60)+' minutes.','The trading engine runs independently of this page; the dashboard will update when it is back.'];
+  if(bad.length)return ['warn','!',bad.length+' rule check'+(bad.length>1?'s need':' needs')+' attention.',bad.map(b=>b.rule).join(' · ')];
+  if(d.open>0)return ['good','✓',d.open+' position'+(d.open>1?'s':'')+' open, all rules holding.','Every position has a protective stop and is sold within 3 sessions.'];
+  if(!d.completed)return ['','i','Watching the news. No trade yet.','The system only buys when a specific news event passes every rule. Waiting is a valid outcome, and rules are never relaxed to force trades.'];
+  return ['good','✓','Fully in cash. All rules holding.',`${d.completed} trade${d.completed>1?'s':''} completed so far.`]}
+const stripHtml=d=>{const [k,i,t,s]=status(d);return `<div class="strip ${k}" role="status"><span class="ico">${i}</span><div><b>${esc(t)}</b><small>${esc(s)}</small></div></div>`};
+
+const GATE={'T0-budget':'Daily model cap','G0-data':'Data / quote quality','T1-not-actionable':'Not actionable news','G2-spread':'Spread too wide','T1-model-failed':'Model reply invalid','G8-corroboration':'Single source','G2-price':'Price below $5','G2-liquidity':'Low liquidity','G12-verification':'Reviewer rejected','G10-policy':'Paused by Karthik','G3-fresh':'News too old','G5-chase':'Already moved','S-score':'Score too low'};
+function gateFunnel(dec){const c={};(dec||[]).forEach(x=>{const k=x.status==='approved'?'Approved':(x.first_gate||'No rule failed');c[k]=(c[k]||0)+1});const e=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=Math.max(1,...e.map(x=>x[1]));
+  return e.length?e.map(([k,v])=>`<div class="hbar"><span class="lab" title="${esc(k)}">${esc(GATE[k]||k)}</span><span class="t"><i class="${k==='Approved'?'ok':''}" style="width:${v/mx*100}%"></i></span><span class="num" style="text-align:right">${v}</span></div>`).join('')+'<div class="sub" style="margin:10px 0 0">Each rejection records the first rule it failed.</div>':'<div class="empty"><b>No decisions yet</b>News is screened every few minutes during market hours.</div>'}
+
+function karthik(d){const f=d.freshness||{},hb=f.heartbeat_age_s,co=d.costs||{};
+  return stripHtml(d)+kpis(d)+`<div class="grid">${chartPanel(d,'Portfolio value','Net asset value, recorded every 5 minutes')}
+  <section class="panel c4" id="allocbox"><h2>Allocation</h2><div class="sub">Share of portfolio · each stock ≤ 10%</div>${allocation(d)}</section>
+  <section class="panel c4"><h2>Compliance</h2><div class="sub">Mandatory rules, checked live</div><div class="checks">${(d.compliance||[]).map(c=>`<div class="check"><span class="ic ${c.ok?'ok':isPace(c)?'inf':'bad'}">${c.ok?'✓':isPace(c)?'…':'!'}</span><div>${esc(c.rule)}<small>${c.ok?'OK':isPace(c)?'In progress':'Needs attention'} · ${esc(c.detail)}</small></div></div>`).join('')}</div></section>
+  <section class="panel c4"><h2>Decision pipeline</h2><div class="sub">Why news did or did not become a trade (latest 150)</div>${gateFunnel(d.decisions)}</section>
+  <section class="panel c4"><h2>Running costs</h2><div class="sub">Model and infrastructure spend</div><div class="minis">
+   <div class="mini"><span>Model today</span><b class="num">$${(co.today_llm_usd||0).toFixed(3)}</b></div><div class="mini"><span>Model total</span><b class="num">$${(co.total_llm_usd||0).toFixed(3)}</b></div>
+   <div class="mini"><span>Infra / day</span><b class="num">$${(co.infra_per_day_usd||0).toFixed(2)}</b></div><div class="mini"><span>Model calls</span><b class="num">${co.calls||0}</b></div></div>
+   <div class="sub" style="margin-top:10px">Model prices ${co.prices_verified?'verified':'are estimates (unverified)'}.</div>
+   <h2 style="margin-top:14px">System health</h2><div class="checks"><div class="check"><span class="ic ${hb!=null&&hb<180?'ok':'bad'}">${hb!=null&&hb<180?'✓':'!'}</span><div>Engine heartbeat<small id="hbtxt">${hb==null?'never':Math.round(hb)+' s ago'}</small></div></div>
+   ${(f.sources||[]).filter(s=>['alpaca_news','mail_in','mail_out','decide','reconcile','exits'].includes(s.source)).map(s=>{const bad=s.last_error_at&&(!s.last_ok||s.last_error_at>s.last_ok);return `<div class="check"><span class="ic ${bad?'bad':'ok'}">${bad?'!':'✓'}</span><div>${esc(s.source.replace(/_/g,' '))}<small>last ok ${ist(s.last_ok)}${bad?' · '+esc((s.last_error||'').slice(0,80)):''}</small></div></div>`}).join('')}</div></section>
+  <section class="panel c12"><h2>Trades</h2><div class="sub">Every position, the news that triggered it, and its exit</div>${tradeTable(d.trades)}</section>
+  <section class="panel c8"><h2>Decision log</h2><div class="sub">Latest decisions with the first failing rule</div><div class="table-wrap" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>Time</th><th>Stock</th><th>Outcome</th><th>Rule / reason</th><th>Score</th></tr></thead><tbody>${(d.decisions||[]).slice(0,80).map(x=>`<tr><td style="white-space:nowrap;color:var(--text2)">${ist(x.created_at)}</td><td><a href="/evidence/${x.id}"><b>${esc(x.symbol)}</b></a></td><td><span class="tag ${x.status==='approved'?'ok':''}">${esc(x.status)}</span></td><td><span class="tag">${esc(GATE[x.first_gate]||x.first_gate||'—')}</span> <span style="color:var(--text2)">${esc((x.reason||x.thesis||'').slice(0,110))}</span></td><td class="num">${x.score??'—'}</td></tr>`).join('')||'<tr><td colspan=5><div class="empty"><b>No decisions yet</b></div></td></tr>'}</tbody></table></div></section>
+  <section class="panel c4"><h2>Instructions from Karthik</h2><div class="sub">Emails received and policy changes</div><div class="checks">${(d.emails||[]).map(e=>`<div class="check"><span class="ic inf">✉</span><div>${esc(e.subject)}<small>${ist(e.received_at)} · ${esc(e.role||'')} · ${(e.decisions||[]).map(x=>esc(x.action)).join(', ')}</small></div></div>`).join('')||'<div class="sub">No emails received yet.</div>'}
+   ${(d.policies||[]).map(x=>`<div class="check"><span class="ic inf">v${x.v}</span><div>${esc(x.note||'')}<small>${ist(x.created_at)}</small></div></div>`).join('')}</div>
+   <h2 style="margin-top:14px">Evening reports</h2><div class="checks">${(d.reports||[]).map(r=>`<div class="check"><span class="ic ok">✓</span><div>${esc(r.session_date)}<small>${esc(r.subject)}</small></div></div>`).join('')||'<div class="sub">No reports yet.</div>'}</div>
+   <div class="sub" style="margin-top:10px">Config frozen ${ist(d.config?.frozen_at)} · hash ${esc((d.config?.hash||'').slice(0,12))}</div></section></div>`}
+function family(d){return stripHtml(d)+`<div class="panel" style="margin-bottom:16px"><h2>${esc(d.family)}</h2><div class="sub" style="margin:0">Your family's share of the portfolio is <b>${d.share_pct}%</b>. ${esc(d.note)}</div></div>`+kpis(d,true)+`<div class="grid">
+  ${chartPanel(d,'Value of your share','Over the pilot')}
+  <section class="panel c4"><h2>Your share at a glance</h2><div class="sub">Scaled to your ${d.share_pct}% share</div><div class="minis"><div class="mini"><span>Started with</span><b class="num">${m(d.start)}</b></div><div class="mini"><span>Worth now</span><b class="num">${m(d.nav)}</b></div><div class="mini"><span>Cash</span><b class="num">${m(d.cash)}</b></div><div class="mini"><span>Realised</span><b class="num ${cl(d.realized_pnl)}">${m(d.realized_pnl)}</b></div></div></section>
+  <section class="panel c12"><h2>Trades your share took part in</h2><div class="sub">Quantities and P&amp;L scaled to your share</div>${tradeTable(d.trades,true)}</section></div>`}
+function anand(d){return stripHtml(d)+kpis(d)+`<div class="grid">${chartPanel(d,'Portfolio value','Over the pilot')}
+  <section class="panel c4"><h2>Summary</h2><div class="sub">For Mr Anand</div><div class="minis"><div class="mini"><span>Return</span><b class="num ${cl(d.return_pct)}">${arrow(d.return_pct)}${pc(d.return_pct)}</b></div><div class="mini"><span>Realised P&amp;L</span><b class="num ${cl(d.realized_pnl)}">${m(d.realized_pnl)}</b></div><div class="mini"><span>Completed</span><b class="num">${d.completed} / ${d.target||20}</b></div><div class="mini"><span>Win rate</span><b class="num">${d.win_rate==null?'—':Math.round(d.win_rate*100)+'%'}</b></div></div></section>
+  <section class="panel c6"><h2>Best trades</h2><div class="sub">Top 3 by profit</div>${tradeTable(d.best)}</section><section class="panel c6"><h2>Worst trades</h2><div class="sub">Bottom 3 by profit</div>${tradeTable(d.worst)}</section></div>`}
+
+async function evidence(id){try{const r=await fetch(API_URL+'?evidence='+encodeURIComponent(id)),j=await r.json();if(!r.ok)throw 0;const e=j.evidence,v=e.events||{};
+  app.innerHTML=`<div class="view"><div class="top"><div><h1>Evidence — ${esc(e.symbol)}</h1><p>Session ${esc(e.session_date)} · stored before any order existed</p></div></div><div class="grid">
+  <section class="panel c8"><h2>${esc(v.headline)}</h2><div class="sub">${esc(v.source)} · published ${ist(v.published_at)} · <a href="${esc(v.url)}" target="_blank" rel="noopener">original article ↗</a></div><p>${esc(v.summary)}</p></section>
+  <section class="panel c4"><h2>Decision</h2><div class="checks"><div class="check"><span class="ic ${e.status==='approved'?'ok':'bad'}">${e.status==='approved'?'✓':'×'}</span><div>${esc(e.status)}<small>${e.first_gate?esc(GATE[e.first_gate]||e.first_gate)+': '+esc(e.reason):'All rules passed'}</small></div></div>
+  <div class="check"><span class="ic inf">i</span><div>${esc((e.catalyst||'').replace(/_/g,' '))}<small>Score ${e.score??'—'} · tier ${esc(e.tier||'—')} · review ${esc(e.verdict||'—')}</small></div></div></div><p style="color:var(--text2)">${esc(e.thesis||'')}</p></section>
+  <section class="panel c12"><h2>Stored evidence</h2><pre>${esc(JSON.stringify(e.evidence,null,2))}</pre></section></div></div>`}catch(_){app.innerHTML='<div class="panel"><div class="empty"><b>Evidence not found</b>This link may be out of date.</div></div>'}}
+
+/* ===== app state, rendering, refresh ===== */
+const parts=location.pathname.split('/').filter(Boolean);let views=[];
+if(parts[0]==='all')views=[['k',parts[1]],['f',parts[2]],['a',parts[3]]].filter(v=>v[1]);else if(['k','f','a'].includes(parts[0])&&parts[1])views=[[parts[0],parts[1]]];
+const state={i:0,range:'all',data:{},at:{},prev:{}};
+const skeleton='<div class="sk" style="height:64px;margin-bottom:16px"></div><div class="grid" style="margin-bottom:16px"><div class="sk c4" style="height:104px"></div><div class="sk c4" style="height:104px"></div><div class="sk c4" style="height:104px"></div></div><div class="sk" style="height:300px"></div>';
+function render(first){const [kind,tok]=views[state.i],d=state.data[tok];if(!d)return;
+  const title={karthik:'Portfolio overview',family:'Family portfolio',anand:'Investment summary'}[d.view];
+  app.innerHTML=`<div class="view"><div class="top"><div><h1>${title}</h1><p>Updated <span id="upd">just now</span> · news-driven US equities · paper account</p></div><div class="badges">${d.pacing?.sessions?`<span class="badge">Pilot ${esc(d.pacing.sessions.start_date)} → ${esc(d.pacing.sessions.end_date)}</span>`:''}<span class="badge">Max 10% per stock</span><span class="badge">Sold within 3 sessions</span></div></div>`+({karthik,family,anand})[d.view](d)+'<div class="foot">Anchorline Capital · learning exercise on an Alpaca paper account · not investment advice</div></div>';
+  if(first)countUp(app);wireChart();wireAlloc();
+  app.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{state.range=b.dataset.range;const bx=$('#chartbox');bx.innerHTML=navChart(d.series,d.start,state.range);app.querySelectorAll('[data-range]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));wireChart()});
+  /* flash tiles whose value changed on a background refresh */
+  const now=[...app.querySelectorAll('.kpi .v')].map(e=>e.textContent),was=state.prev[tok];if(!first&&was)app.querySelectorAll('.kpi').forEach((k,j)=>{if(was[j]!==now[j]){k.classList.add('flash');setTimeout(()=>k.classList.remove('flash'),1400)}});state.prev[tok]=now;
+  tickClock()}
+function tickClock(){const [,tok]=views[state.i]||[];const d=state.data[tok];if(!d)return;const s=Math.round((Date.now()-state.at[tok])/1000);const u=$('#upd');if(u)u.textContent=s<5?'just now':s<90?s+' s ago':Math.round(s/60)+' min ago';
+  const hb=d.freshness?.heartbeat_age_s;if(hb!=null){const age=hb+s;$('#hb').innerHTML=`<span class="dot ${age<180?'live':'bad'}"></span>Engine ${age<180?'live':'delayed'} · ${Math.round(age)} s ago`;const t=$('#hbtxt');if(t)t.textContent=Math.round(age)+' s ago'}}
+async function load(i,{force=false,first=true}={}){const [kind,tok]=views[i];
+  if(first){app.innerHTML=skeleton}
+  try{const r=await fetch(API_URL+'?token='+encodeURIComponent(tok));if(!r.ok)throw new Error('This link is not valid');const d=await r.json();const changed=JSON.stringify(state.data[tok]?.series?.length)+state.data[tok]?.nav!==JSON.stringify(d.series?.length)+d.nav||!state.data[tok];
+   state.data[tok]=d;state.at[tok]=Date.now();if(state.i===i&&(first||changed))render(first)}
+  catch(e){if(first)app.innerHTML=`<div class="panel"><div class="empty"><b>Could not load this view</b>${esc(e.message)}. The trading engine runs independently of this page.</div></div>`}}
+function show(i){state.i=i;document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));if(views.length>1)history.replaceState(null,'','#'+views[i][0]);
+  const tok=views[i][1];if(state.data[tok]){render(true);load(i,{first:false})}else load(i)}
+if(parts[0]==='evidence'){evidence(parts[1])}
+else if(!views.length){app.innerHTML='<div class="panel"><h2>Anchorline Capital</h2><div class="sub" style="margin:0">Open the dashboard from your personal link. Engine health: <a href="'+API_URL+'?health=1">/health</a></div></div>'}
+else{views.forEach(([k],i)=>{const b=document.createElement('button');b.innerHTML=ICON[k]+LABEL[k]+(views.length>1?`<kbd>${i+1}</kbd>`:'');b.onclick=()=>show(i);$('#nav').appendChild(b)});
+  show(Math.max(0,views.findIndex(v=>'#'+v[0]===location.hash)));
+  setInterval(()=>{if(!document.hidden)load(state.i,{first:false})},60000);setInterval(tickClock,1000);
+  addEventListener('keydown',e=>{if(e.target.closest('input,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;const n=+e.key;if(n>=1&&n<=views.length)show(n-1)})}
+</script></body></html>
