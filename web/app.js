@@ -3,7 +3,7 @@
 const API = window.API_URL, THEME = { k: "mission", f: "wealth", a: "brief" }, NAME = { k: "Mission Control", f: "My Wealth", a: "Executive" },
   WHO = { k: ["Karthik", "Mission Control", "Karthik (the portfolio owner): full operational view with every decision, risk limit and running cost."], f: ["Family", "My Wealth", "One representative family: a plain-English view of its share of the portfolio (allocation is illustrative)."], a: ["Mr Anand", "Executive", "Mr Anand: a short board-level briefing on results, gaps and priorities."] };
 const params = new URLSearchParams(location.search), parts = location.pathname.split("/").filter(Boolean);
-S.demo = params.has("demo");
+S.demo = params.has("demo") && !!window.DEMO;
 if (parts[0] === "all") S.views = [["k", parts[1]], ["f", parts[2]], ["a", parts[3]]].filter(v => v[1]);
 else if (["k", "f", "a"].includes(parts[0]) && parts[1]) S.views = [[parts[0], parts[1]]];
 if (S.demo && !S.views.length) S.views = [["k", "demo-k"], ["f", "demo-f"], ["a", "demo-a"]];

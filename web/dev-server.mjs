@@ -6,7 +6,7 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const vj = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8")), rootRedirect = (vj.redirects || []).find(x => x.source === "/")?.destination;
 http.createServer((q, r) => {
   if (q.url.split("?")[0] === "/" && !q.url.includes("demo") && rootRedirect) { r.writeHead(307, { location: rootRedirect }); return r.end(); }
-  const p = decodeURIComponent(q.url.split("?")[0]); let f = path.join(root, p);
-  if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(root, "index.html");
+  const p = decodeURIComponent(q.url.split("?")[0]); let f = p === "/demo.js" ? path.join(root, "..", "web-dev", "demo.js") : path.join(root, p);
+  if ((p !== "/demo.js" && !f.startsWith(root)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(root, "index.html");
   r.writeHead(200, { "content-type": types[path.extname(f)] || "text/html", "cache-control": "no-store" }); r.end(fs.readFileSync(f));
 }).listen(port, () => console.log(`Anchorline preview on http://localhost:${port}`));
