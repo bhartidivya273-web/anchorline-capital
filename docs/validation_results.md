@@ -41,3 +41,10 @@
 - LIVE RESULT: token refresh rejected by Google with `invalid_grant` (both receive and send). The refresh token in `.env` does not have the usual `1//` form, so it may be an authorization code or access token rather than a refresh token, or it was revoked or issued for a different client. Live send/receive therefore NOT verified.
 - 15 Dec (night, retry): new GOOGLE_REFRESH_TOKEN synced; Google still returns invalid_grant on token refresh (receive and send). Live Gmail send/receive and automatic refresh NOT verified.
 - 15 Dec (isolated diagnosis): local direct refresh against oauth2.googleapis.com/token with the .env values (format checks all pass; refresh token is 1// type, 126 chars; id/secret well-formed) returns HTTP 400 invalid_grant 'Bad Request', identical to the Supabase result. Failing layer = Google's acceptance of this refresh token for this client; Supabase/deployment/payload are not the cause. Not retried.
+
+## Gmail OAuth fixed and verified (2026-12-16)
+- Cause: the client secret in `.env` no longer matched the OAuth client (Google returned `invalid_client`); earlier refresh tokens came from the OAuth Playground's own client (`invalid_grant`).
+- Fix: new client secret added in Google Cloud by the user; consent redone against our own client (Internal app, scopes gmail.readonly + gmail.send); code exchanged locally; refresh token written to `.env` only; secrets synced to Supabase (15).
+- Evidence: local token exchange HTTP 200 with refresh token; refresh grant HTTP 200; Gmail profile = the authorised Workspace mailbox. `MAIL_ADDRESS` corrected to that profile address.
+- Live send: outbox report row sent 16:30:13Z (attempts 1). Live receive: `mail_in` freshness ok at 16:31:02Z (inbox query for the authorised sender). Auto-refresh worked on every tick (access tokens are minted from the refresh token each run).
+- Not yet verified: handling of a real inbound change-of-conditions email from squad_1 (needs a real email); a stale duplicate report row (id 1, 8 failed attempts) remains in the outbox and will not retry.
