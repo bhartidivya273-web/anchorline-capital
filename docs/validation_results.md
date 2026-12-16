@@ -62,3 +62,11 @@
 - This exercises the logic paths of T1/T2/T6/T8 (entry, protective OCO, watchdog, exits) only against a simulated broker. The real-broker evidence for these checks is still pending a genuine trade.
 - Observations: (1) the regex parser did not catch "allow up to 25%" (scripted fallback returned unknown → ignored); the outcome is safe, but the loosening-refusal path was not exercised by this message. (2) After a trim, re-protection happens on the next tick (≤60 s in production, where the engine ticks every minute).
 - Decision D17 (user-approved 2026-12-17): the bare dashboard address now redirects (HTTP 307) to the all-in-one view so the submitted link never shows an empty page. Trade-off accepted: the read-only view tokens are now in the public repo (`web/vercel.json`); the views hold paper-account data only, no keys or personal data. Verified: root -> 307 -> 200, served page identical to `web/index.html`.
+
+## D18 — Dashboard redesign "Ledger" (UI only)
+- Date: 2026-12-17. Scope: `web/index.html` (+ `docs/design/`). No engine, config or API change.
+- Three directions previewed on the same screen (`docs/design/directions.html`): A Ledger (warm paper, ink-green, serif figures), B Floor (graphite/amber terminal), C Clear (cool white/teal). Scored in `docs/design/DESIGN.md`. Chosen: A (best readability and print, fits an auditable record, least generic).
+- Colour tokens as CSS variables. Series palette validated with the dataviz checker on the paper surface: lightness, chroma, CVD (worst adjacent ΔE 9.4), normal-vision (18.5) and contrast all PASS. Text/status contrasts 4.6–16.4:1.
+- Motion: count-up, line draw-in, allocation grow, linked hover, view cross-fade, skeleton loading, heartbeat pulse, live "updated ago", 60 s refresh with changed-tile flash, keys 1/2/3. All off under `prefers-reduced-motion`.
+- Behaviour change: "≥ 20 completed trades" is shown as progress ("In progress"), not a failed rule, so a quiet pilot reads as healthy. The compliance data itself is unchanged.
+- Verified: served page SHA1 equals local file (b3596869…); root 307 → all-in-one view; k/f/a links 200; no console errors; all three views rendered against live data. Not verified: mobile layout in a real phone, a populated state with real trades (none exist yet).

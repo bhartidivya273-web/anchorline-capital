@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anchorline — three visual directions (design preview, illustrative data)</title>
+<style>
+body{margin:0;background:#d9d6cf;font:14px/1.4 system-ui,sans-serif;color:#222}
+.top{padding:16px 24px;background:#222;color:#eee}.top b{font-size:16px}.top span{opacity:.7;margin-left:10px}
+.wrap{display:flex;gap:20px;padding:20px;overflow-x:auto;align-items:flex-start}
+.card{flex:0 0 640px}.cap{font:600 13px system-ui;margin:0 0 8px;color:#222}.cap small{font-weight:400;color:#555;display:block}
+/* ============ shared screen layout, tokens-driven ============ */
+.s{background:var(--bg);color:var(--text);font-family:var(--font);border-radius:10px;overflow:hidden;border:1px solid var(--border);display:grid;grid-template-columns:150px 1fr;min-height:760px}
+.s aside{background:var(--side);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;gap:14px}
+.s .brand{font:var(--brandfont);font-size:15px;color:var(--brandcolor);letter-spacing:var(--brandls)}
+.s .nav div{padding:7px 9px;border-radius:var(--r);color:var(--text2);font-size:13px}.s .nav .on{background:var(--navon);color:var(--navoncolor);font-weight:600}
+.s main{padding:16px 18px}.s h1{font:var(--h1);margin:0;font-size:20px}.s .sub{color:var(--text2);font-size:12px;margin-top:2px}
+.s .strip{margin:12px 0;padding:9px 12px;border-radius:var(--r);background:var(--stripbg);border:1px solid var(--border);display:flex;gap:10px;align-items:center;font-size:12.5px}
+.s .strip i{width:8px;height:8px;border-radius:50%;background:var(--success);flex:none}
+.s .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.s .k{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 11px}
+.s .k label{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text2)}.s .k b{display:block;font:var(--numfont);font-size:20px;margin-top:4px;font-variant-numeric:tabular-nums}.s .k small{font-size:11.5px;color:var(--text2)}
+.s .up{color:var(--success)}.s .dn{color:var(--error)}
+.s .row{display:grid;grid-template-columns:1.6fr 1fr;gap:10px;margin-top:10px}.s .p{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 12px}
+.s .p h3{margin:0 0 2px;font:var(--h3);font-size:13px}.s .p .sub{margin-bottom:8px}
+.s svg{display:block;width:100%}.s .alloc{display:flex;height:10px;border-radius:3px;overflow:hidden;gap:2px;margin:6px 0 9px}
+.s .lg div{display:flex;gap:7px;align-items:center;font-size:12px;margin:4px 0}.s .lg i{width:9px;height:9px;border-radius:2px}.s .lg span{margin-left:auto;color:var(--text2);font-variant-numeric:tabular-nums}
+.s table{width:100%;border-collapse:collapse;font-size:12px;margin-top:2px}.s th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text2);padding:5px 6px;border-bottom:1px solid var(--border)}
+.s td{padding:7px 6px;border-bottom:1px solid var(--border);vertical-align:top}.s tr:last-child td{border:0}.s .tag{font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--tag);color:var(--text2)}
+.s .chk{display:flex;gap:8px;font-size:12px;margin:5px 0;align-items:flex-start}.s .chk b{color:var(--success);font-weight:700}
+/* ============ A · LEDGER ============ */
+.A{--bg:#f4efe4;--side:#ece6d7;--surface:#fbf8f1;--border:#ddd5c2;--text:#1b1a17;--text2:#5e5a50;--primary:#14403a;--accent:#c8452d;--success:#1f6b3a;--warning:#8a5a00;--error:#b3261e;--navon:#14403a;--navoncolor:#fbf8f1;--stripbg:#efe9d9;--tag:#ece6d7;--r:6px;
+--font:system-ui,"Segoe UI",sans-serif;--brandfont:600 16px "Iowan Old Style","Palatino Linotype",Georgia,serif;--brandcolor:#14403a;--brandls:0;--h1:600 22px "Iowan Old Style","Palatino Linotype",Georgia,serif;--h3:600 13px system-ui;--numfont:600 22px "Iowan Old Style","Palatino Linotype",Georgia,serif;
+--s1:#1f5fa8;--s2:#c2571a;--s3:#1f8a6a;--s4:#b88400;--line:#14403a;--grid:#e6dfcd}
+/* ============ B · FLOOR (terminal) ============ */
+.B{--bg:#121110;--side:#0d0c0b;--surface:#1b1a18;--border:#2e2b27;--text:#ece7dd;--text2:#9a9385;--primary:#f2a93b;--accent:#f2a93b;--success:#5cbf7a;--warning:#e8b04a;--error:#ef6b5b;--navon:#2a2520;--navoncolor:#f2a93b;--stripbg:#1b1a18;--tag:#2a2723;--r:2px;
+--font:ui-monospace,"SF Mono",Menlo,monospace;--brandfont:700 13px ui-monospace,Menlo,monospace;--brandcolor:#f2a93b;--brandls:.14em;--h1:600 17px ui-monospace,Menlo,monospace;--h3:600 12px ui-monospace,Menlo,monospace;--numfont:500 20px ui-monospace,Menlo,monospace;
+--s1:#6fb7a8;--s2:#f2a93b;--s3:#8aa4e8;--s4:#d97ab0;--line:#f2a93b;--grid:#26231f}
+/* ============ C · CLEAR (clinical light) ============ */
+.C{--bg:#f4f6f8;--side:#fff;--surface:#fff;--border:#dde2e8;--text:#0f1a24;--text2:#566271;--primary:#0b6e6e;--accent:#e07a1f;--success:#1e8e5a;--warning:#b7791f;--error:#c5352c;--navon:#e3f1f1;--navoncolor:#0b6e6e;--stripbg:#fff;--tag:#eef1f4;--r:10px;
+--font:Inter,system-ui,"Segoe UI",sans-serif;--brandfont:700 15px Inter,system-ui,sans-serif;--brandcolor:#0b6e6e;--brandls:0;--h1:650 21px Inter,system-ui,sans-serif;--h3:600 13px Inter,system-ui,sans-serif;--numfont:650 22px Inter,system-ui,sans-serif;
+--s1:#0b6e6e;--s2:#3d5a80;--s3:#e07a1f;--s4:#8e6bbf;--line:#0b6e6e;--grid:#e8ecf0}
+.note{padding:0 24px 24px;color:#333;max-width:1100px}.note h2{font-size:15px}
+</style></head><body>
+<div class="top"><b>Anchorline Capital — dashboard visual directions</b><span>Same Overview screen, three directions. Design preview with illustrative sample numbers (not account data).</span></div>
+<div class="wrap" id="wrap"></div>
+<script>
+const D=[
+ ['A','A · Ledger','Private-bank statement: warm paper, ink-green, serif figures. Refs: FT, Mercury statements, Monzo Business.'],
+ ['B','B · Floor','Trading-desk terminal: warm graphite and amber, monospace, dense. Refs: Bloomberg, Interactive Brokers TWS, Koyfin.'],
+ ['C','C · Clear','Modern wealth app: cool white, teal, generous radius. Refs: Wealthfront, Betterment, Vanguard.']];
+const pts=[100000,100020,100110,100090,100260,100210,100400,100530,100480,100690,100820,101010,100940,101210,101400,101360,101620,101900,101840,102051];
+function chart(){const W=420,H=150,L=44,lo=99800,hi=102200,X=i=>L+i/(pts.length-1)*(W-L-8),Y=v=>8+(hi-v)/(hi-lo)*(H-26);
+ const d=pts.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('');let g='';[100000,101000,102000].forEach(v=>g+=`<line x1="${L}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--text2)">$${(v/1000).toFixed(0)}k</text>`);
+ return `<svg viewBox="0 0 ${W} ${H}">${g}<line x1="${L}" x2="${W-8}" y1="${Y(100000)}" y2="${Y(100000)}" stroke="var(--text2)" stroke-dasharray="3 3" opacity=".5"/><path d="${d}L${X(19)},${H-18}L${L},${H-18}Z" fill="var(--line)" opacity=".10"/><path d="${d}" fill="none" stroke="var(--line)" stroke-width="2"/><circle cx="${X(19)}" cy="${Y(pts[19])}" r="3.5" fill="var(--line)"/></svg>`}
+const screen=k=>`<div class="s ${k}"><aside><div class="brand">Anchorline</div><div class="nav"><div class="on">Portfolio manager</div><div>Family view</div><div>Mr Anand</div></div><div style="margin-top:auto;font-size:11px;color:var(--text2)"><span style="color:var(--success)">●</span> Engine live · 12 s ago</div></aside>
+<main><h1>Portfolio overview</h1><div class="sub">Wed 16 Dec · session 3 of 5 · paper account</div>
+<div class="strip"><i></i><span><b>On track.</b> 2 positions open, all protected by a stop. Next decision window 15:00 IST.</span></div>
+<div class="kpis"><div class="k"><label>Net asset value</label><b>$102,051</b><small class="up">▲ +2.05% since start</small></div><div class="k"><label>Cash</label><b>$71,640</b><small>70.2% · floor 10%</small></div><div class="k"><label>Invested</label><b>$30,411</b><small>29.8% · cap 60%</small></div><div class="k"><label>Trades</label><b>11 <span style="font-size:13px;color:var(--text2)">/ 20</span></b><small>2 open · 7 of 9 won</small></div></div>
+<div class="row"><div class="p"><h3>Portfolio value</h3><div class="sub">Since 14 Dec</div>${chart()}</div>
+<div class="p"><h3>Allocation</h3><div class="sub">Each stock ≤ 10%</div><div class="alloc"><i style="width:5.7%;background:var(--s1)"></i><i style="width:4.1%;background:var(--s2)"></i><i style="width:3.2%;background:var(--s3)"></i><i style="width:2.8%;background:var(--s4)"></i><i style="flex:1;background:var(--border)"></i></div>
+<div class="lg"><div><i style="background:var(--s1)"></i>Stock A<span>5.7%</span></div><div><i style="background:var(--s2)"></i>Stock B<span>4.1%</span></div><div><i style="background:var(--s3)"></i>Stock C<span>3.2%</span></div><div><i style="background:var(--s4)"></i>Stock D<span>2.8%</span></div><div><i style="background:var(--border)"></i>Cash<span>70.2%</span></div></div></div></div>
+<div class="row" style="grid-template-columns:1.6fr 1fr"><div class="p"><h3>Recent trades</h3><table><tr><th>Stock</th><th>Why</th><th>Exit</th><th style="text-align:right">P&amp;L</th></tr>
+<tr><td><b>ABCD</b></td><td>Raised guidance (company release)</td><td><span class="tag">take profit</span></td><td class="up" style="text-align:right">▲ $412</td></tr>
+<tr><td><b>EFGH</b></td><td>Contract win (8-K filed)</td><td><span class="tag">open · stop set</span></td><td style="text-align:right;color:var(--text2)">—</td></tr>
+<tr><td><b>IJKL</b></td><td>FDA approval</td><td><span class="tag">stop</span></td><td class="dn" style="text-align:right">▼ −$186</td></tr></table></div>
+<div class="p"><h3>Compliance</h3><div class="sub">Live checks</div><div class="chk"><b>✓</b>Paper account only</div><div class="chk"><b>✓</b>Largest stock 5.7% (max 10%)</div><div class="chk"><b>✓</b>All positions have a stop</div><div class="chk"><b>✓</b>Cash never below 10%</div></div></div>
+</main></div>`;
+document.getElementById('wrap').innerHTML=D.map(([k,t,d])=>`<div class="card"><p class="cap">${t}<small>${d}</small></p>${screen(k)}</div>`).join('');
+</script></body></html>
