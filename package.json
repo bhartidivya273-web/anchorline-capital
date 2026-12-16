@@ -8,9 +8,11 @@
     "secrets:scan": "node scripts/secrets-scan.mjs",
     "db:migrate": "node scripts/migrate.mjs",
     "deploy": "node scripts/deploy.mjs",
-    "deploy:secrets": "node scripts/deploy.mjs --secrets"
+    "deploy:secrets": "node scripts/deploy.mjs --secrets",
+    "sim": "SIM=1 vitest run tests/sim.e2e.test.ts"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/luxon": "^3.4.2",
     "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2",
